@@ -151,7 +151,11 @@ public static class LocalAiRuntime
 
     private static async Task<bool> IsHealthyAsync()
     {
-        try { return (await Health.GetAsync("http://127.0.0.1:8080/health")).IsSuccessStatusCode; }
+        try
+        {
+            using var response = await Health.GetAsync("http://127.0.0.1:8080/health");
+            return response.IsSuccessStatusCode;
+        }
         catch { return false; }
     }
 

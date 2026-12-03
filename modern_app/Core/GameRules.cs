@@ -106,11 +106,11 @@ public static class GameRules
     public static List<Hero> GameRoster(HeroPool pool, Random random) =>
         HeroesFor(ShuffleCopy(DefaultRoles, random), pool, random);
 
-    public static int RoundPoints(RoundStats stats) =>
-        55 + stats.Eliminations * 12 + stats.ObjectiveSeconds / 10 * 10 +
-        stats.Damage / 400 + stats.Healing / 400 - stats.Deaths * 5;
+    public static int RoundPoints(RoundStats stats) => checked((int)(
+        55 + stats.Eliminations * 12L + stats.ObjectiveSeconds / 10 * 10 +
+        stats.Damage / 400 + stats.Healing / 400 - stats.Deaths * 5L));
 
-    public static int TransferReceived(int amount) => (amount + 1) / 2;
+    public static int TransferReceived(int amount) => amount / 2 + amount % 2;
 
     public static string RoleName(Role role) => role switch
     {

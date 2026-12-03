@@ -8,44 +8,49 @@ public enum CounterpickMode { FiveVsFive, Open, Stadium }
 public sealed record CounterpickPick(Hero Hero, int Score);
 public sealed record CounterpickTeam(IReadOnlyList<CounterpickPick> Picks, int Score);
 
-public static class CounterpickEngine
+public sealed class CounterpickEngine
 {
-    public static IReadOnlyList<string> MatchHeroes(string input) => input
-        .Split([',', ';', '\n', '\r'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-        .Select(name => HeroCatalog.All.FirstOrDefault(hero => Normalize(hero.Name) == Normalize(name))?.Name)
-        .Where(name => name is not null).Cast<string>().Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+    private static readonly Dictionary<string, Hero> HeroesByName = HeroCatalog.All
+        .ToDictionary(hero => Normalize(hero.Name));
+    private readonly Dictionary<string, CounterpickPick[]> counters;
 
-    public static IReadOnlyList<CounterpickTeam> Calculate(
-        string json, IEnumerable<string> enemies, CounterpickMode mode, int count = 5)
+    public CounterpickEngine(string json)
     {
         using var document = JsonDocument.Parse(json);
-        var heroes = document.RootElement.GetProperty("heroes");
-        var source = heroes.EnumerateObject().ToDictionary(item => Normalize(item.Name), item => item.Value);
-        var scores = HeroCatalog.All.ToDictionary(hero => hero.Name, _ => 0, StringComparer.OrdinalIgnoreCase);
-        foreach (var enemy in enemies.Distinct(StringComparer.OrdinalIgnoreCase))
+        counters = document.RootElement.GetProperty("heroes").EnumerateObject().ToDictionary(
+            item => Normalize(item.Name),
+            item => item.Value.GetProperty("countered_by").EnumerateArray()
+                .Select(counter => (Hero: HeroesByName.GetValueOrDefault(Normalize(counter.GetProperty("hero").GetString() ?? "")), Counter: counter))
+                .Where(item => item.Hero is not null)
+                .Select(item => new CounterpickPick(item.Hero!,
+                    item.Counter.GetProperty("strength").GetInt32())).ToArray());
+    }
+
+    public static IReadOnlyList<string> MatchHeroes(string input) => input
+        .Split([',', ';', '\n', '\r'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+        .Select(name => HeroesByName.GetValueOrDefault(Normalize(name))?.Name)
+        .OfType<string>().Distinct().ToArray();
+
+    public IReadOnlyList<CounterpickTeam> Calculate(IEnumerable<string> enemies, CounterpickMode mode, int count = 5)
+    {
+        var scores = new Dictionary<Hero, int>();
+        foreach (var enemy in enemies.Select(Normalize).Distinct())
         {
-            if (!source.TryGetValue(Normalize(enemy), out var data)) continue;
-            foreach (var counter in data.GetProperty("countered_by").EnumerateArray())
-            {
-                var name = counter.GetProperty("hero").GetString();
-                if (name is not null && scores.ContainsKey(name)) scores[name] += counter.GetProperty("strength").GetInt32();
-            }
+            if (!counters.TryGetValue(enemy, out var picks)) continue;
+            foreach (var pick in picks) scores[pick.Hero] = scores.GetValueOrDefault(pick.Hero) + pick.Score;
         }
 
-        var pool = HeroCatalog.All.Where(hero => mode != CounterpickMode.Stadium || hero.Stadium).ToArray();
-        var roleCounts = mode == CounterpickMode.Open
-            ? new[] { (Role.Tank, 2), (Role.Damage, 2), (Role.Support, 2) }
-            : new[] { (Role.Tank, 1), (Role.Damage, 2), (Role.Support, 2) };
-        var used = new HashSet<Hero>();
+        var pool = mode == CounterpickMode.Stadium ? HeroPool.Stadium : HeroPool.Standard;
+        var ranked = Enum.GetValues<Role>().Select(role => (
+            Slots: role == Role.Tank && mode != CounterpickMode.Open ? 1 : 2,
+            Picks: HeroCatalog.For(role, pool).Select(hero => new CounterpickPick(hero, scores.GetValueOrDefault(hero)))
+                .OrderByDescending(pick => pick.Score).ThenBy(pick => pick.Hero.Name, StringComparer.Ordinal).ToArray())).ToArray();
+        var teamCount = Math.Min(count, ranked.Min(group => group.Picks.Length / group.Slots));
         var result = new List<CounterpickTeam>();
-        for (var teamIndex = 0; teamIndex < count; teamIndex++)
+        for (var teamIndex = 0; teamIndex < teamCount; teamIndex++)
         {
-            var picks = roleCounts.SelectMany(rule => pool.Where(hero => hero.Role == rule.Item1 && !used.Contains(hero))
-                    .OrderByDescending(hero => scores[hero.Name]).ThenBy(hero => hero.Name, StringComparer.Ordinal).Take(rule.Item2))
-                .Select(hero => new CounterpickPick(hero, scores[hero.Name])).ToArray();
-            if (picks.Length != roleCounts.Sum(rule => rule.Item2)) break;
+            var picks = ranked.SelectMany(group => group.Picks.Skip(teamIndex * group.Slots).Take(group.Slots)).ToArray();
             result.Add(new CounterpickTeam(picks, picks.Sum(pick => pick.Score)));
-            foreach (var pick in picks) used.Add(pick.Hero);
         }
         return result;
     }
@@ -53,7 +58,8 @@ public static class CounterpickEngine
     private static string Normalize(string value)
     {
         var result = new StringBuilder();
-        foreach (var character in value.ToLowerInvariant()) if (char.IsLetterOrDigit(character)) result.Append(character);
+        foreach (var character in value.Normalize(NormalizationForm.FormD))
+            if (char.IsLetterOrDigit(character)) result.Append(char.ToLowerInvariant(character));
         return result.ToString();
     }
 }

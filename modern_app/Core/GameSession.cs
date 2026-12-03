@@ -118,8 +118,9 @@ public sealed class GameSession
         if (from == to || to < 0 || to >= Players.Count) return ActionResult.Fail("Выберите другого игрока");
         if (amount <= 0) return ActionResult.Fail("Введите положительное целое число");
         if (Players[from].Points < amount) return ActionResult.Fail("Недостаточно очков");
-        Players[from].Points -= amount;
         var received = GameRules.TransferReceived(amount);
+        if (Players[to].Points > int.MaxValue - received) return ActionResult.Fail("Слишком много очков у получателя");
+        Players[from].Points -= amount;
         Players[to].Points += received;
         return ActionResult.Ok($"Передано {amount}, получено {received}");
     }
@@ -127,9 +128,10 @@ public sealed class GameSession
     public IReadOnlyList<int> FinishRound()
     {
         var gains = Players.Select(player => GameRules.RoundPoints(player.Stats)).ToArray();
+        var totals = Players.Select((player, index) => checked(player.Points + gains[index])).ToArray();
         for (var index = 0; index < Players.Count; index++)
         {
-            Players[index].Points += gains[index];
+            Players[index].Points = totals[index];
             Players[index].Stats = new RoundStats();
             Players[index].EmergencyAvailable = true;
         }

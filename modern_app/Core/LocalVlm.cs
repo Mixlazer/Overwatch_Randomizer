@@ -20,8 +20,9 @@ public static class LocalVlm
             "This is an Overwatch scoreboard. Find the RED enemy team table, normally in the lower half. Read exactly the small hero portrait at the far LEFT of each red row, from top to bottom. The BLUE/CYAN upper rows are friendly teammates: ignore every blue row. Ignore the large selected-hero portrait and statistics panel on the right. Identify heroes visually from their portraits; player names are not hero names. Return only exact hero names from the allowed enum in red-row order.",
             "enemy_team", schema, 128);
         var content = await Complete(payload);
-        return JsonDocument.Parse(content).RootElement.GetProperty("heroes").EnumerateArray()
-            .Select(item => item.GetString()).Where(item => item is not null).Cast<string>().Distinct().ToArray();
+        using var result = JsonDocument.Parse(content);
+        return CounterpickEngine.MatchHeroes(string.Join("\n", result.RootElement.GetProperty("heroes").EnumerateArray()
+            .Select(item => item.GetString())));
     }
 
     public static async Task<Dictionary<int, RoundStats>> ReadStatsAsync(FileResult file, IReadOnlyList<string> playerNames)
@@ -54,7 +55,8 @@ public static class LocalVlm
             $"Read the scoreboard rows for these friendly players in this exact order: {string.Join(", ", playerNames.Select((name, index) => $"{index}={name}"))}. Objective time must be integer seconds. Omit rows you cannot identify.",
             "scoreboard", schema);
         var content = await Complete(payload);
-        return JsonDocument.Parse(content).RootElement.GetProperty("players").EnumerateArray().ToDictionary(
+        using var result = JsonDocument.Parse(content);
+        return result.RootElement.GetProperty("players").EnumerateArray().ToDictionary(
             item => item.GetProperty("index").GetInt32(), item => new RoundStats
             {
                 Eliminations = item.GetProperty("eliminations").GetInt32(),
@@ -103,7 +105,7 @@ public static class LocalVlm
             messages = new[] { new { role = "user", content = (object)new object[]
             {
                 new { type = "text", text = prompt },
-                new { type = "image_url", image_url = new { url = $"data:{mime};base64,{Convert.ToBase64String(memory.ToArray())}" } },
+                new { type = "image_url", image_url = new { url = $"data:{mime};base64,{Convert.ToBase64String(memory.GetBuffer(), 0, (int)memory.Length)}" } },
             } } },
             response_format = new { type = "json_schema", json_schema = new { name = schemaName, strict = true, schema } },
         });

@@ -39,7 +39,8 @@ public static partial class ScoreboardParser
         if (!text.Contains(':')) return ParseNumber(text);
         var pieces = text.Split(':');
         if (pieces.Length != 2 || !int.TryParse(pieces[0], out var minutes) ||
-            !int.TryParse(pieces[1], out var seconds) || seconds >= 60) throw new FormatException(value);
+            !int.TryParse(pieces[1], out var seconds) || seconds is < 0 or >= 60 ||
+            minutes < 0 || minutes > (int.MaxValue - seconds) / 60) throw new FormatException(value);
         return minutes * 60 + seconds;
     }
 

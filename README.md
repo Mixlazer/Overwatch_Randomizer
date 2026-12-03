@@ -84,7 +84,7 @@ Round score formula:
 - `5v5`, `Open 6v6`, and `Stadium` modes;
 - Bronze, Silver, Gold, Platinum, Diamond, Master, and Grandmaster datasets;
 - deterministic scoring based on `data/counterpickgg`;
-- all seven rank datasets refreshed from [CounterPickGG](https://counterpickgg.com/?platform=pc&gamemode=competitive&rank=gold) on October 28, 2026 (source statistics dated October 25), including Doctrine and the Sombra/Roadhog reworks;
+- all seven rank datasets refreshed from [CounterPickGG](https://counterpickgg.com/?platform=pc&gamemode=competitive&rank=gold) on December 4, 2026;
 - role counts appropriate to the selected mode;
 - five strongest recommended teams;
 - no hero is repeated across the five displayed teams.
@@ -286,7 +286,7 @@ Overwatch and related names are trademarks of Blizzard Entertainment.
 - режимы `5v5`, `Open 6v6` и `Stadium`;
 - данные для рангов Bronze, Silver, Gold, Platinum, Diamond, Master и Grandmaster;
 - очки контрпиков рассчитываются детерминированно по данным `data/counterpickgg`;
-- данные всех семи рангов обновлены из [CounterPickGG](https://counterpickgg.com/?platform=pc&gamemode=competitive&rank=gold) 28 октября 2026 года (статистика источника от 25 октября), включая Doctrine и переработанных Sombra/Roadhog;
+- данные всех семи рангов обновлены из [CounterPickGG](https://counterpickgg.com/?platform=pc&gamemode=competitive&rank=gold) 4 декабря 2026 года;
 - соблюдается требуемое количество героев каждой роли;
 - показываются пять сильнейших составов;
 - один герой не повторяется между предложенными составами топ-5.
