@@ -1,3 +1,5 @@
+using OverwatchRandomizer.Modern.Core;
+
 namespace OverwatchRandomizer.Modern;
 
 public partial class App : Application
@@ -14,6 +16,7 @@ public partial class App : Application
             MinimumWidth = 360,
             MinimumHeight = 600,
         };
+        window.Destroying += (_, _) => LocalAiRuntime.StopServer();
         return window;
     }
 }

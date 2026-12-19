@@ -8,6 +8,17 @@ static void Check(bool condition, string message)
 
 Check(HeroCatalog.All.Count == 55 && HeroCatalog.All.Select(hero => hero.Name).Distinct().Count() == 55, "hero count and uniqueness");
 Check(HeroCatalog.All.Count(hero => hero.Stadium) == 33, "stadium count");
+Check(Enum.GetValues<Role>().Select(role => HeroCatalog.For(role, HeroPool.Stadium).Count).SequenceEqual([10, 13, 10]),
+      "Stadium has 10 tanks, 13 damage heroes and 10 supports");
+foreach (var pool in Enum.GetValues<HeroPool>())
+foreach (var role in Enum.GetValues<Role>())
+{
+    var expected = HeroCatalog.All.Where(hero => hero.Role == role && (pool == HeroPool.Standard || hero.Stadium)).ToArray();
+    var roles = Enumerable.Repeat(role, expected.Length).ToArray();
+    var drawn = GameRules.HeroesFor(roles, pool, new Random(7));
+    Check(drawn.ToHashSet().SetEquals(expected) && HeroCatalog.For(role, pool).SequenceEqual(expected),
+          $"{pool} {role}: all heroes available once, pool unchanged after drawing");
+}
 var dmon = HeroCatalog.All.Single(hero => hero.Name == "D.Mon");
 Check(dmon.Role == Role.Tank && !dmon.Stadium && dmon.ImageName == "hero_dmon.png", "D.Mon role, pool and portrait");
 var doctrine = HeroCatalog.All.Single(hero => hero.Name == "Doctrine");
@@ -21,8 +32,8 @@ Check(HeroCatalog.All.All(hero => File.Exists(Path.Combine(AppContext.BaseDirect
 var ratedHeroes = HeroCatalog.All.Except([hudson]).ToArray();
 foreach (var rank in new[] { "bronze", "silver", "gold", "platinum", "diamond", "master", "grandmaster" })
 {
-    var json = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "counterpickgg", $"counterpicks_pc_competitive_{rank}.json"));
-    using var snapshot = JsonDocument.Parse(json);
+    using var stream = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "counterpickgg", $"counterpicks_pc_competitive_{rank}.json"));
+    using var snapshot = await JsonDocument.ParseAsync(stream);
     var heroes = snapshot.RootElement.GetProperty("heroes");
     Check(snapshot.RootElement.GetProperty("rank").GetString() == rank &&
           heroes.EnumerateObject().Select(hero => hero.Name).ToHashSet().SetEquals(ratedHeroes.Select(hero => hero.Name)), $"{rank}: rated roster");
@@ -35,7 +46,15 @@ foreach (var rank in new[] { "bronze", "silver", "gold", "platinum", "diamond", 
                 heroes.TryGetProperty(counter.GetProperty("hero").GetString()!, out _) &&
                 counter.GetProperty("strength").GetInt32() is >= 1 and <= 10), $"{rank}: {hero.Name} {key}");
     }
-    var engine = new CounterpickEngine(json);
+    var engine = new CounterpickEngine(snapshot.RootElement);
+    Check(engine.Calculate(["Shion", "D.Mon", "Doctrine"], CounterpickMode.Stadium).Count == 0,
+          $"{rank}: ignore enemies unavailable in Stadium");
+    foreach (var hero in HeroCatalog.All.Where(hero => hero.Stadium))
+    {
+        var stadium = engine.Calculate([hero.Name], CounterpickMode.Stadium);
+        Check(stadium.Count == 5 && stadium[0].Score > 0 && stadium.SelectMany(team => team.Picks).All(pick => pick.Hero.Stadium),
+              $"{rank}: Stadium recommendations for {hero.Name}");
+    }
     Check(!engine.HasData(hudson.Name) && engine.Calculate([hudson.Name], CounterpickMode.FiveVsFive).Count == 0,
           $"{rank}: no recommendations without matchup data");
     var mixed = engine.Calculate([hudson.Name, "Ana"], CounterpickMode.SixVsSix);
@@ -63,6 +82,7 @@ session.Start(5, HeroPool.Stadium);
 Check(session.Players.SelectMany(player => player.Choices).All(hero => hero.Stadium), "stadium pool");
 var player = session.Players[0];
 player.Points = 500;
+Check(!session.BuyExact(0, hudson).Success && player.Points == 500, "unavailable purchase costs nothing");
 var exact = HeroCatalog.All.First(hero => hero.Stadium && !player.Choices.Contains(hero));
 Check(session.BuyExact(0, exact).Success && player.Points == 360 && player.Selected == exact, "exact purchase");
 Check(session.BuyRole(0).Success && player.Points == 275, "role purchase");
@@ -90,7 +110,7 @@ Check(session.Players.Select(player => player.Points).SequenceEqual(before), "in
 static CounterpickEngine CounterFixture(params (string Hero, int Strength)[] ratings)
 {
     var row = new { countered_by = ratings.Select(pick => new { hero = pick.Hero, strength = pick.Strength }).ToArray() };
-    return new CounterpickEngine(JsonSerializer.Serialize(new { heroes = HeroCatalog.All.ToDictionary(hero => hero.Name, _ => row) }));
+    return new CounterpickEngine(JsonSerializer.SerializeToElement(new { heroes = HeroCatalog.All.ToDictionary(hero => hero.Name, _ => row) }));
 }
 var engineFixture = CounterFixture(("Winston", 9), ("Tracer", 8), ("Kiriko", 7));
 var teams = engineFixture.Calculate(["Ana", "ana!"], CounterpickMode.FiveVsFive);

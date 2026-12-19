@@ -99,7 +99,7 @@ On first launch, the user can select the interface language and one of three opt
 
 Both primary model files use **Q4_K_M** quantization. The vision projector is distributed separately by the model authors as `mmproj-BF16.gguf`; no Q4_K_M projector is published. Downloads are retrieved from Hugging Face, verified by SHA-256, and stored locally.
 
-Inference runs through the bundled `llama.cpp` runtime. Screenshots, chat messages, and conversation history are not sent to a cloud API. The interface does not expose an endpoint or external model-name field.
+The bundled `llama.cpp` runtime starts on the first chat or screenshot request. After five idle minutes, it [unloads the model](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md#sleeping-on-idle) to free memory. The next request can take longer while the model reloads. Screenshots, chat messages, and conversation history stay on the device.
 
 #### AI chat and acceleration
 
@@ -301,7 +301,7 @@ Overwatch and related names are trademarks of Blizzard Entertainment.
 
 Основные веса обеих моделей используют квантизацию **Q4_K_M**. Vision projector поставляется авторами отдельно как `mmproj-BF16.gguf`; для него Q4_K_M-вариант не опубликован. Файлы скачиваются с Hugging Face, проверяются по SHA-256 и хранятся локально.
 
-ИИ работает через встроенный `llama.cpp`. Скриншоты, сообщения и история чата не отправляются в облачный API. В интерфейсе нет endpoint или внешнего имени модели.
+Встроенный `llama.cpp` запускается при первом сообщении в чат или распознавании скриншота. Через пять минут без запросов он [выгружает модель](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md#sleeping-on-idle), освобождая память. Следующий запрос может занять больше времени из-за повторной загрузки модели. Скриншоты, сообщения и история чата остаются на устройстве.
 
 ### ИИ-чат и ускорение
 

@@ -1,3 +1,4 @@
+using System.Buffers.Text;
 using System.Net.Http.Json;
 using System.Text.Json;
 
@@ -16,7 +17,7 @@ public static class LocalVlm
             required = new[] { "heroes" },
             additionalProperties = false,
         };
-        using var payload = await ImagePayload(file,
+        var payload = await ImagePayload(file,
             "This is an Overwatch scoreboard. Find the RED enemy team table, normally in the lower half. Read exactly the small hero portrait at the far LEFT of each red row, from top to bottom. The BLUE/CYAN upper rows are friendly teammates: ignore every blue row. Ignore the large selected-hero portrait and statistics panel on the right. Identify heroes visually from their portraits; player names are not hero names. Return only exact hero names from the allowed enum in red-row order.",
             "enemy_team", schema, 128);
         var content = await Complete(payload);
@@ -51,7 +52,7 @@ public static class LocalVlm
             },
             required = new[] { "players" }, additionalProperties = false,
         };
-        using var payload = await ImagePayload(file,
+        var payload = await ImagePayload(file,
             $"Read the scoreboard rows for these friendly players in this exact order: {string.Join(", ", playerNames.Select((name, index) => $"{index}={name}"))}. Objective time must be integer seconds. Omit rows you cannot identify.",
             "scoreboard", schema);
         var content = await Complete(payload);
@@ -66,22 +67,20 @@ public static class LocalVlm
             });
     }
 
-    public static async Task<string> ChatAsync(IReadOnlyList<(string Role, string Text)> history)
-    {
-        using var payload = JsonSerializer.SerializeToDocument(new
+    public static Task<string> ChatAsync(IReadOnlyList<(string Role, string Text)> history) =>
+        Complete(new
         {
             model = "local", temperature = 0.2, max_tokens = 512,
             chat_template_kwargs = new { enable_thinking = false },
             messages = history.Select(item => new { role = item.Role, content = item.Text }).ToArray(),
         });
-        return await Complete(payload);
-    }
 
-    private static async Task<JsonDocument> ImagePayload(FileResult file, string prompt, string schemaName, object schema, int maxTokens = 512)
+    private static async Task<object> ImagePayload(FileResult file, string prompt, string schemaName, object schema, int maxTokens = 512)
     {
         await using var stream = await file.OpenReadAsync();
-        if (stream.CanSeek && stream.Length > 20 * 1024 * 1024) throw new InvalidDataException("Image is larger than 20 MB");
-        using var memory = new MemoryStream();
+        var length = stream.CanSeek ? stream.Length : 0;
+        if (length > 20 * 1024 * 1024) throw new InvalidDataException("Image is larger than 20 MB");
+        using var memory = new MemoryStream((int)length);
         var mime = string.IsNullOrWhiteSpace(file.ContentType) ? "image/png" : file.ContentType;
 #if ANDROID
         var extension = Path.GetExtension(file.FileName);
@@ -98,27 +97,35 @@ public static class LocalVlm
 #else
         await stream.CopyToAsync(memory);
 #endif
-        return JsonSerializer.SerializeToDocument(new
+        var prefix = $"data:{mime};base64,";
+        var bytes = memory.GetBuffer().AsMemory(0, (int)memory.Length);
+        var url = string.Create(prefix.Length + Base64.GetMaxEncodedToUtf8Length(bytes.Length), (prefix, bytes), static (span, state) =>
+        {
+            state.prefix.CopyTo(span);
+            if (!Convert.TryToBase64Chars(state.bytes.Span, span[state.prefix.Length..], out _))
+                throw new InvalidDataException("Image could not be encoded");
+        });
+        return new
         {
             model = "local", temperature = 0, max_tokens = maxTokens,
             chat_template_kwargs = new { enable_thinking = false },
             messages = new[] { new { role = "user", content = (object)new object[]
             {
                 new { type = "text", text = prompt },
-                new { type = "image_url", image_url = new { url = $"data:{mime};base64,{Convert.ToBase64String(memory.GetBuffer(), 0, (int)memory.Length)}" } },
+                new { type = "image_url", image_url = new { url } },
             } } },
             response_format = new { type = "json_schema", json_schema = new { name = schemaName, strict = true, schema } },
-        });
+        };
     }
 
-    private static async Task<string> Complete(JsonDocument payload)
+    private static async Task<string> Complete(object payload)
     {
         for (var attempt = 0; attempt < 2; attempt++)
         {
             await LocalAiRuntime.EnsureRunningAsync();
             try
             {
-                using var response = await Http.PostAsJsonAsync(new Uri(LocalAiRuntime.ApiBase, "chat/completions"), payload.RootElement);
+                using var response = await Http.PostAsJsonAsync(new Uri(LocalAiRuntime.ApiBase, "chat/completions"), payload);
                 var body = await response.Content.ReadAsStringAsync();
                 if (!response.IsSuccessStatusCode) throw new InvalidOperationException($"VLM {(int)response.StatusCode}: {body[..Math.Min(body.Length, 300)]}");
                 using var json = JsonDocument.Parse(body);

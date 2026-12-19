@@ -16,6 +16,7 @@ public partial class MainPage : ContentPage
     private int customCount = 5;
     private List<Role> generatedRoles = [];
     private List<Hero> generatedHeroes = [];
+    private readonly List<(Label Role, Image Portrait, Label Name)> randomCards = [];
     private AppTab activeTab;
     private bool english;
     private string counterRank = "gold";
@@ -35,6 +36,7 @@ public partial class MainPage : ContentPage
         [("system", "You are a concise Overwatch assistant. Answer in the language used by the user.")];
     private int expandedPlayer = -1;
     private int activePlayer;
+    private VerticalStackLayout? playerCards;
     private bool? lastMobile;
     private Label? statusLabel;
     private bool onboardingChecked;
@@ -52,7 +54,6 @@ public partial class MainPage : ContentPage
         generatedRoles = GameRules.RandomizerRoles(randomizerMode, customCount, random);
         generatedHeroes = GameRules.HeroesFor(generatedRoles, HeroPool.Standard, random);
         RefreshChrome();
-        BuildRandomizer();
     }
 
     protected override void OnAppearing()
@@ -121,9 +122,7 @@ public partial class MainPage : ContentPage
                 AiSetupProgressLabel.Text = $"{Tr("Загрузка модели", "Downloading model")}: {value.Fraction:P0}  ({value.DownloadedMegabytes:0} / {value.TotalMegabytes:0} MB)";
             });
             await LocalAiRuntime.InstallAsync(progress);
-            AiSetupProgressLabel.Text = Tr("Запуск локального ИИ…", "Starting local AI…");
             LocalAiRuntime.SetEnabled(true);
-            await LocalAiRuntime.EnsureRunningAsync();
             Preferences.Default.Set("ai_choice_set", true);
             Preferences.Default.Set("ai_model_choice_v1", true);
             AiSetupOverlay.IsVisible = false;
@@ -245,6 +244,8 @@ public partial class MainPage : ContentPage
     private void BeginSection(string title)
     {
         ContentStack.Clear();
+        randomCards.Clear();
+        playerCards = null;
         statusLabel = null;
         counterResults = null;
         accelerationPicker = null;
@@ -306,40 +307,50 @@ public partial class MainPage : ContentPage
         for (var index = 0; index < (generatedRoles.Count + columns - 1) / columns; index++)
             cards.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
         for (var index = 0; index < generatedRoles.Count; index++)
-            cards.Add(BuildRandomizerCard(index), index % columns, index / columns);
+            cards.Add(BuildRandomizerCard(), index % columns, index / columns);
+        UpdateRandomizerCards();
         ContentStack.Add(cards);
     }
 
-    private View BuildRandomizerCard(int index)
+    private View BuildRandomizerCard()
     {
-        var role = generatedRoles[index];
-        var hero = generatedHeroes.ElementAtOrDefault(index);
-        var card = new VerticalStackLayout { Spacing = 5, Padding = 12 };
-        card.Add(new Label
+        var role = new Label { FontSize = 12, FontFamily = "OpenSansSemibold" };
+        var portrait = new Image { WidthRequest = 64, HeightRequest = 64, Aspect = Aspect.AspectFit };
+        var name = new Label
         {
-            Text = $"{index + 1}  /  {RoleName(role)}", TextColor = RoleColor(role), FontSize = 12, FontFamily = "OpenSansSemibold",
-        });
-        if (hero is not null) card.Add(HeroImage(hero, 64));
-        card.Add(new Label
-        {
-            Text = hero?.Name ?? Tr("Герой не выбран", "Hero not rolled"), FontSize = IsMobile() ? 15 : 18,
+            FontSize = IsMobile() ? 15 : 18,
             FontFamily = "OpenSansSemibold", HorizontalTextAlignment = TextAlignment.Center,
-        });
-        return new Border { Content = card };
+        };
+        randomCards.Add((role, portrait, name));
+        return new Border { Content = new VerticalStackLayout { Spacing = 5, Padding = 12, Children = { role, portrait, name } } };
+    }
+
+    private void UpdateRandomizerCards()
+    {
+        for (var index = 0; index < randomCards.Count; index++)
+        {
+            var (label, portrait, name) = randomCards[index];
+            var role = generatedRoles[index];
+            var hero = generatedHeroes.ElementAtOrDefault(index);
+            label.Text = $"{index + 1}  /  {RoleName(role)}";
+            label.TextColor = RoleColor(role);
+            portrait.IsVisible = hero is not null;
+            portrait.Source = hero?.ImageName;
+            name.Text = hero?.Name ?? Tr("Герой не выбран", "Hero not rolled");
+        }
     }
 
     private void GenerateRoles(object? sender, EventArgs e)
     {
         generatedRoles = GameRules.RandomizerRoles(randomizerMode, customCount, random);
         generatedHeroes.Clear();
-        BuildRandomizer();
+        UpdateRandomizerCards();
     }
 
     private void GenerateHeroes(object? sender, EventArgs e)
     {
-        if (generatedRoles.Count == 0) generatedRoles = GameRules.RandomizerRoles(randomizerMode, customCount, random);
         generatedHeroes = GameRules.HeroesFor(generatedRoles, ActiveRandomizerPool(), random);
-        BuildRandomizer();
+        UpdateRandomizerCards();
     }
 
     private HeroPool ActiveRandomizerPool() => randomizerMode == RandomizerMode.Stadium ? HeroPool.Stadium : HeroPool.Standard;
@@ -512,6 +523,12 @@ public partial class MainPage : ContentPage
             SetStatus(Tr("Выберите хотя бы одного соперника", "Choose at least one enemy"), true);
             return;
         }
+        var summary = Tr($"Соперники: {string.Join(", ", enemies)}", $"Enemies: {string.Join(", ", enemies)}");
+        if (counterTeams.Count > 0 || unscoredEnemies.Length > 0)
+        {
+            SetStatus(summary);
+            return;
+        }
         calculatingCounters = true;
         RefreshActions();
         try
@@ -521,8 +538,8 @@ public partial class MainPage : ContentPage
                 engine = await Task.Run(async () =>
                 {
                     await using var stream = await FileSystem.Current.OpenAppPackageFileAsync($"counterpicks_pc_competitive_{rank}.json");
-                    using var reader = new StreamReader(stream);
-                    return new CounterpickEngine(await reader.ReadToEndAsync());
+                    using var snapshot = await System.Text.Json.JsonDocument.ParseAsync(stream);
+                    return new CounterpickEngine(snapshot.RootElement);
                 });
                 counterData[rank] = engine;
             }
@@ -530,7 +547,7 @@ public partial class MainPage : ContentPage
             unscoredEnemies = enemies.Where(name => !engine.HasData(name)).ToArray();
             counterTeams = engine.Calculate(enemies, mode);
             RenderCounterTeams();
-            if (activeTab == AppTab.Counterpicks) SetStatus(Tr($"Соперники: {string.Join(", ", enemies)}", $"Enemies: {string.Join(", ", enemies)}"));
+            if (activeTab == AppTab.Counterpicks) SetStatus(summary);
         }
         catch (Exception error)
         {
@@ -573,17 +590,20 @@ public partial class MainPage : ContentPage
             ContentStack.Add(enable);
             return;
         }
-        foreach (var message in chatHistory.Where(item => item.Role != "system"))
+        foreach (var message in chatHistory)
+            if (message.Role != "system") AddChatMessage(message);
+    }
+
+    private void AddChatMessage((string Role, string Text) message)
+    {
+        var mine = message.Role == "user";
+        ContentStack.Add(new Border
         {
-            var mine = message.Role == "user";
-            ContentStack.Add(new Border
-            {
-                Content = new Label { Text = message.Text, LineBreakMode = LineBreakMode.WordWrap },
-                Padding = 10, BackgroundColor = mine ? Color.FromArgb("#26384A") : Raised,
-                HorizontalOptions = mine ? LayoutOptions.End : LayoutOptions.Start,
-                MaximumWidthRequest = IsMobile() ? 330 : 720,
-            });
-        }
+            Content = new Label { Text = message.Text, LineBreakMode = LineBreakMode.WordWrap },
+            Padding = 10, BackgroundColor = mine ? Color.FromArgb("#26384A") : Raised,
+            HorizontalOptions = mine ? LayoutOptions.End : LayoutOptions.Start,
+            MaximumWidthRequest = IsMobile() ? 330 : 720,
+        });
     }
 
     private async void SendChat(object? sender, EventArgs e)
@@ -594,7 +614,7 @@ public partial class MainPage : ContentPage
         RefreshActions();
         chatHistory.Add(("user", text));
         ChatEntry.Text = string.Empty;
-        BuildChat();
+        AddChatMessage(chatHistory[^1]);
         try { chatHistory.Add(("assistant", await LocalVlm.ChatAsync(chatHistory))); }
         catch (Exception error) { chatHistory.Add(("assistant", $"VLM: {error.Message}")); }
         finally
@@ -603,7 +623,7 @@ public partial class MainPage : ContentPage
             RefreshActions();
             if (activeTab == AppTab.Chat)
             {
-                BuildChat();
+                AddChatMessage(chatHistory[^1]);
                 await BodyScroll.ScrollToAsync(ContentStack, ScrollToPosition.End, false);
             }
         }
@@ -626,8 +646,12 @@ public partial class MainPage : ContentPage
             SelectedIndex = session.Pool == HeroPool.Standard ? 0 : 1,
         };
         var apply = new Button { Text = Tr("Применить", "Apply") };
-        apply.Clicked += async (_, _) => await StartNewGame(countPicker.SelectedIndex + 1,
-            poolPicker.SelectedIndex == 1 ? HeroPool.Stadium : HeroPool.Standard);
+        apply.Clicked += async (_, _) =>
+        {
+            await StartNewGame(countPicker.SelectedIndex + 1, poolPicker.SelectedIndex == 1 ? HeroPool.Stadium : HeroPool.Standard);
+            countPicker.SelectedIndex = session.Players.Count - 1;
+            poolPicker.SelectedIndex = (int)session.Pool;
+        };
         if (IsMobile())
         {
             setup.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
@@ -645,7 +669,22 @@ public partial class MainPage : ContentPage
         statusLabel = SmallLabel(readingStats ? Tr("Распознавание статистики…", "Reading match stats…")
             : Tr("Откройте карточку игрока для выбора героя и ввода статистики.", "Expand a player card to choose a hero or enter stats."));
         ContentStack.Add(statusLabel);
-        for (var index = 0; index < session.Players.Count; index++) ContentStack.Add(BuildPlayerCard(index));
+        playerCards = new VerticalStackLayout { Spacing = 10 };
+        for (var index = 0; index < session.Players.Count; index++) playerCards.Add(BuildPlayerCard(index));
+        ContentStack.Add(playerCards);
+        UpdateEmergencyButton();
+    }
+
+    private void RefreshPlayerCards(int index, int other = -1)
+    {
+        if (playerCards is null) return;
+        if (other >= 0 && other != index) playerCards[other] = BuildPlayerCard(other);
+        playerCards[index] = BuildPlayerCard(index);
+        UpdateEmergencyButton();
+    }
+
+    private void UpdateEmergencyButton()
+    {
         var active = session.Players[Math.Clamp(activePlayer, 0, session.Players.Count - 1)];
         EmergencyButton.Text = $"{Tr("Реролл", "Reroll")} {(active.EmergencyAvailable ? "1/1" : "0/1")}";
         SemanticProperties.SetHint(EmergencyButton, Tr($"Реролл для {active.Name}", $"Reroll for {active.Name}"));
@@ -685,9 +724,10 @@ public partial class MainPage : ContentPage
             : Tr("Открыть настройки игрока", "Expand player controls"));
         expand.Clicked += (_, _) =>
         {
+            var previous = activePlayer;
             activePlayer = playerIndex;
             expandedPlayer = expanded ? -1 : playerIndex;
-            BuildGame();
+            RefreshPlayerCards(playerIndex, previous);
         };
         header.Add(expand, 2);
         var body = new VerticalStackLayout { Spacing = 12, Children = { header } };
@@ -736,9 +776,9 @@ public partial class MainPage : ContentPage
             SemanticProperties.SetDescription(button, hero.Name);
             button.Clicked += (_, _) =>
             {
-                activePlayer = playerIndex;
+                if (player.Selected == hero) return;
                 session.Select(playerIndex, hero);
-                BuildGame();
+                RefreshPlayerCards(playerIndex);
             };
             choices.Add(button, column);
         }
@@ -792,8 +832,9 @@ public partial class MainPage : ContentPage
                 SetStatus(Tr("Введите получателя и целое количество очков", "Choose a recipient and enter whole points"), true);
                 return;
             }
-            var result = session.Transfer(playerIndex, targets[picker.SelectedIndex].index, value);
-            if (result.Success) BuildGame();
+            var recipient = targets[picker.SelectedIndex].index;
+            var result = session.Transfer(playerIndex, recipient, value);
+            if (result.Success) RefreshPlayerCards(playerIndex, recipient);
             SetStatus(result.Message, !result.Success);
         };
         var grid = new Grid { ColumnDefinitions = { new(GridLength.Star), new(IsMobile() ? 64 : 100), new(GridLength.Auto) }, ColumnSpacing = 6 };
@@ -810,10 +851,8 @@ public partial class MainPage : ContentPage
 
     private void Buy(int playerIndex, Func<ActionResult> purchase)
     {
-        activePlayer = playerIndex;
         var result = purchase();
-        expandedPlayer = playerIndex;
-        BuildGame();
+        if (result.Success) RefreshPlayerCards(playerIndex);
         SetStatus(result.Message, !result.Success);
     }
 
@@ -830,7 +869,7 @@ public partial class MainPage : ContentPage
     private void EmergencyReroll(object? sender, EventArgs e)
     {
         var result = session.EmergencyReroll(activePlayer);
-        BuildGame();
+        if (result.Success) RefreshPlayerCards(activePlayer);
         SetStatus(result.Message, !result.Success);
     }
 

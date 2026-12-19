@@ -46,7 +46,11 @@ public static class LocalAiRuntime
     private static string ModelPath => Path.Combine(AiDirectory, "model.gguf");
     private static string ProjectorPath => Path.Combine(AiDirectory, "vision.gguf");
 
-    public static void SetEnabled(bool enabled) => Preferences.Default.Set("ai_enabled", enabled);
+    public static void SetEnabled(bool enabled)
+    {
+        Preferences.Default.Set("ai_enabled", enabled);
+        if (!enabled) StopServer();
+    }
     public static void SetModelTier(AiModelTier tier)
     {
         Preferences.Default.Set("ai_model_tier", tier.ToString());
@@ -54,6 +58,7 @@ public static class LocalAiRuntime
     }
     public static void SetAcceleration(AiAcceleration acceleration)
     {
+        if (acceleration == Acceleration) return;
         Preferences.Default.Set("ai_acceleration", acceleration.ToString());
         StopServer();
     }
@@ -82,31 +87,34 @@ public static class LocalAiRuntime
         if (!Enabled) throw new InvalidOperationException("ИИ отключён. Включите его во вкладке ИИ-чата.");
         if (!IsInstalled)
             throw new InvalidOperationException("Файлы ИИ не установлены. Включите ИИ и завершите загрузку.");
-        if (running && await IsHealthyAsync()) return;
-
         await Gate.WaitAsync(cancellationToken);
         try
         {
-            if (running && await IsHealthyAsync()) return;
+            if (running && !ServerExited() && await IsHealthyAsync()) return;
             var gpuAttempt = StartServer();
             var deadline = DateTime.UtcNow.AddMinutes(3);
             var cpuFallbackUsed = false;
             while (DateTime.UtcNow < deadline)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                if (await IsHealthyAsync()) { running = true; return; }
                 if (ServerExited())
                 {
-                    if (gpuAttempt && Acceleration == AiAcceleration.Auto && !cpuFallbackUsed)
+                    if (serverProcess is not null && gpuAttempt && Acceleration == AiAcceleration.Auto && !cpuFallbackUsed)
                     {
                         cpuFallbackUsed = true;
                         gpuAttempt = StartServer(forceCpu: true);
                     }
                     else throw new InvalidOperationException("Локальный ИИ не смог запуститься на этом устройстве.");
                 }
+                else if (await IsHealthyAsync()) { running = true; return; }
                 await Task.Delay(750, cancellationToken);
             }
             throw new TimeoutException("Локальный ИИ запускается слишком долго.");
+        }
+        catch
+        {
+            StopServer();
+            throw;
         }
         finally { Gate.Release(); }
     }
@@ -125,13 +133,16 @@ public static class LocalAiRuntime
         {
             var buffer = new byte[1024 * 1024];
             long current = 0;
+            var lastUpdate = Stopwatch.StartNew();
             int read;
             while ((read = await input.ReadAsync(buffer, cancellationToken)) > 0)
             {
                 await output.WriteAsync(buffer.AsMemory(0, read), cancellationToken);
                 current += read;
+                if (progress is null || lastUpdate.ElapsedMilliseconds < 100) continue;
+                lastUpdate.Restart();
                 var aggregate = Math.Min(total, completedBytes + current * estimatedBytes / Math.Max(1, fileBytes));
-                progress?.Report(new AiDownloadProgress(aggregate / (double)total, aggregate / 1_000_000d, total / 1_000_000d));
+                progress.Report(new AiDownloadProgress(aggregate / (double)total, aggregate / 1_000_000d, total / 1_000_000d));
             }
         }
         if (!await HasExpectedHash(partial, expectedHash, cancellationToken))
@@ -162,11 +173,12 @@ public static class LocalAiRuntime
     private static bool StartServer(bool forceCpu = false)
     {
         if (!ServerExited()) return false;
+        StopServer();
         var arguments = new List<string>
         {
             "--model", ModelPath, "--mmproj", ProjectorPath, "--host", "127.0.0.1", "--port", "8080",
             "--ctx-size", "2048", "--batch-size", "128", "--ubatch-size", "128", "--parallel", "1",
-            "--jinja", "--reasoning", "off", "--no-webui",
+            "--jinja", "--reasoning", "off", "--no-webui", "--sleep-idle-seconds", "300",
         };
 #if WINDOWS
         var gpu = !forceCpu && Acceleration != AiAcceleration.Cpu && Directory.Exists(Path.Combine(AppContext.BaseDirectory, "ai-runtime-gpu"));
@@ -206,7 +218,7 @@ public static class LocalAiRuntime
 #endif
     }
 
-    private static void StopServer()
+    internal static void StopServer()
     {
 #if WINDOWS
         try { if (serverProcess is { HasExited: false }) serverProcess.Kill(true); } catch { }

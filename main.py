@@ -45,6 +45,11 @@ stadium_characters = [
     'Ana', 'Brigitte', 'Jetpack Cat', 'Juno', 'Kiriko', 'Lúcio', 'Mercy',
     'Moira', 'Wuyang', 'Zenyatta'
 ]
+stadium_by_role = {
+    role: [hero for hero in roster if hero in stadium_characters]
+    for role, roster in characters_by_role_full.items()
+}
+role_by_hero = {hero: role for role, roster in characters_by_role_full.items() for hero in roster}
 
 DEFAULT_GAME_ROLES = ('Tank', 'Damage', 'Damage', 'Support', 'Support')
 STAT_KEYS = ('elims', 'objective', 'damage', 'healing', 'deaths')
@@ -86,10 +91,7 @@ def png_size(path):
 
 
 def game_hero_pool(role, mode):
-    pool = characters_by_role_full[role]
-    if mode == 'Stadium':
-        pool = [hero for hero in pool if hero in stadium_characters]
-    return pool
+    return (stadium_by_role if mode == 'Stadium' else characters_by_role_full)[role]
 
 
 def random_game_roles(count):
@@ -105,7 +107,11 @@ def all_game_heroes(mode):
 
 
 def hero_role(hero):
-    return next(role for role in roles if hero in characters_by_role_full[role])
+    return role_by_hero[hero]
+
+
+def hero_available(hero, mode):
+    return hero in role_by_hero and hero in game_hero_pool(hero_role(hero), mode)
 
 
 def random_game_hero(role, mode, current=None, excluded=()):
@@ -176,15 +182,19 @@ def parse_scoreboard_screenshot(path, player_names):
 
 
 def self_check():
-    all_characters = {ch for roster in characters_by_role_full.values() for ch in roster}
+    all_characters = set(role_by_hero)
     assert len(all_characters) == sum(map(len, characters_by_role_full.values())) == 55
     assert len(set(stadium_characters)) == len(stadium_characters) == 33
+    assert [len(game_hero_pool(role, 'Stadium')) for role in roles] == [10, 13, 10]
+    assert {hero for hero in all_characters if hero_available(hero, 'Stadium')} == set(stadium_characters)
+    assert all(hero_available(hero, 'Standard') for hero in all_characters)
+    assert not hero_available('Unknown', 'Stadium')
+    assert hero_role('Shion') == 'Damage' and 'Shion' not in stadium_characters
     assert hero_role('D.Mon') == 'Tank' and 'D.Mon' not in stadium_characters
     assert hero_role('Hudson') == 'Damage' and 'Hudson' not in stadium_characters
     assert mode_to_count['6v6 (2-2-2)'] == 6 and role_constraints['6v6 (2-2-2)'] == dict.fromkeys(roles, 2)
     assert hero_role('Doctrine') == hero_role('Sombra') == 'Support'
     assert not {'Doctrine', 'Sombra'} & set(stadium_characters)
-    assert set(stadium_characters) <= all_characters
     assert all(icon_path(ch) for ch in all_characters)
     assert all(png_size(icon_path(ch)) == (50, 50) for ch in all_characters)
     assert calculate_round_points(2, 25, 800, 799, 3) == 87
@@ -226,7 +236,7 @@ class OverwatchRandomizerApp:
         self.roles_labels = []
         self.character_labels = []
         self.avatar_labels = []
-        self.avatar_images = []
+        self.blank_portrait = tk.PhotoImage(width=50, height=50)
         self.photo_cache = {}
 
         self.game_players = []
@@ -352,7 +362,7 @@ class OverwatchRandomizerApp:
 
     def refresh(self):
         self.update_count()
-        self.generate_roles()
+        self.generate_roles(clear_heroes=False)
         self.generate_characters()
         self.root.after_idle(self.resize_to_current_tab)
 
@@ -368,14 +378,11 @@ class OverwatchRandomizerApp:
         else:
             count = mode_to_count.get(mode, 5)
 
-        for widget in self.role_frame.winfo_children():
-            widget.destroy()
-        self.roles_labels.clear()
-        self.character_labels.clear()
-        self.avatar_labels.clear()
-        self.avatar_images.clear()
+        for labels in (self.roles_labels, self.character_labels, self.avatar_labels):
+            while len(labels) > count:
+                labels.pop().destroy()
 
-        for i in range(count):
+        for i in range(len(self.roles_labels), count):
             lbl_role = ttk.Label(self.role_frame, text="Role", width=8)
             lbl_role.grid(row=i, column=0, padx=5, pady=5)
             self.roles_labels.append(lbl_role)
@@ -385,54 +392,44 @@ class OverwatchRandomizerApp:
             lbl_img = tk.Label(self.role_frame, width=50, height=50)
             lbl_img.grid(row=i, column=2, padx=5, pady=5)
             self.avatar_labels.append(lbl_img)
-            self.avatar_images.append(None)
 
-    def generate_roles(self):
+    def generate_roles(self, clear_heroes=True):
         mode = self.mode_var.get()
         count = len(self.roles_labels)
-        limits = role_constraints.get(mode, {}).copy()
         available_roles = []
-        if limits:
-            for role, qty in limits.items():
-                available_roles.extend([role] * qty)
+        for role, qty in role_constraints.get(mode, {}).items():
+            available_roles.extend([role] * qty)
         if count > len(available_roles):
             available_roles.extend(random.choices(roles, k=count - len(available_roles)))
         random.shuffle(available_roles)
         self.generated_roles = available_roles[:count]
         for i, role in enumerate(self.generated_roles):
             self.roles_labels[i].config(text=role)
+            if clear_heroes:
+                self.character_labels[i].config(text='')
+                self.avatar_labels[i].config(image=self.blank_portrait)
+
+    def portrait(self, hero):
+        if hero in self.photo_cache:
+            return self.photo_cache[hero]
+        path = icon_path(hero)
+        if not path:
+            return self.blank_portrait
+        try:
+            self.photo_cache[hero] = tk.PhotoImage(file=path)
+        except tk.TclError as error:
+            logger.warning('Error loading image for %s: %s', hero, error)
+            return self.blank_portrait
+        return self.photo_cache[hero]
 
     def generate_characters(self):
         selected_characters = set()
         mode = self.mode_var.get()
-        for i, lbl in enumerate(self.roles_labels):
-            role = lbl.cget("text")
-            if mode == 'Stadium':
-                pool = [ch for ch in stadium_characters if ch in characters_by_role_full.get(role, [])]
-            else:
-                pool = characters_by_role_full.get(role, [])
-            pool = list(set(pool) - selected_characters)
-            character = random.choice(pool) if pool else '???'
+        for i, role in enumerate(self.generated_roles):
+            character = random_game_hero(role, mode, excluded=selected_characters)
             selected_characters.add(character)
             self.character_labels[i].config(text=character)
-
-            img_path = icon_path(character)
-            if img_path:
-                try:
-                    photo = self.photo_cache.get(character)
-                    if photo is None:
-                        photo = tk.PhotoImage(file=img_path)
-                        self.photo_cache[character] = photo
-                    self.avatar_labels[i].configure(image=photo)
-                    self.avatar_labels[i].image = photo
-                    self.avatar_images[i] = photo
-                except tk.TclError as error:
-                    print(f"Error loading image for {character}: {error}")
-                    self.avatar_labels[i].configure(image='', text='')
-                    self.avatar_images[i] = None
-            else:
-                self.avatar_labels[i].configure(image='', text='')
-                self.avatar_images[i] = None
+            self.avatar_labels[i].configure(image=self.portrait(character))
 
     def start_new_game(self, initial=False):
         try:
@@ -570,27 +567,27 @@ class OverwatchRandomizerApp:
             state='normal' if self.emergency_available else 'disabled',
         )
         for index, (player, widgets) in enumerate(zip(self.game_players, self.game_rows, strict=True)):
-            widgets['points'].config(text=f"Points: {player['points']}")
-            widgets['role'].config(text=hero_role(player['selected']))
-            widgets['choice']['values'] = player['heroes']
-            player['choice'].set(player['selected'])
+            self.refresh_player(index)
             widgets['target']['values'] = choices
             target_index = self.choice_index(player['target'].get())
             if target_index is None or target_index == index:
                 player['target'].set(choices[(index + 1) % len(choices)])
-            photo = self.photo_cache.get(player['selected'])
-            if photo is None:
-                photo = tk.PhotoImage(file=icon_path(player['selected']))
-                self.photo_cache[player['selected']] = photo
-            widgets['icon'].configure(image=photo)
-            widgets['icon'].image = photo
+
+    def refresh_player(self, index):
+        player = self.game_players[index]
+        widgets = self.game_rows[index]
+        widgets['points'].config(text=f"Points: {player['points']}")
+        widgets['role'].config(text=hero_role(player['selected']))
+        widgets['choice']['values'] = player['heroes']
+        player['choice'].set(player['selected'])
+        widgets['icon'].configure(image=self.portrait(player['selected']))
 
     def select_game_hero(self, index):
         player = self.game_players[index]
         hero = player['choice'].get()
         if hero in player['heroes']:
             player['selected'] = hero
-            self.refresh_game_ui()
+            self.refresh_player(index)
 
     def on_player_name_change(self, index):
         name = self.game_players[index]['name'].get().strip()
@@ -607,9 +604,13 @@ class OverwatchRandomizerApp:
     def buy_exact_hero(self, index):
         player = self.game_players[index]
         hero = player['exact'].get()
+        if not hero_available(hero, self.active_game_pool):
+            player['exact'].set(player['selected'])
+            messagebox.showerror('Unavailable hero', 'Choose a hero available in the active hero pool.')
+            return
         if hero in player['heroes']:
             player['selected'] = hero
-            self.refresh_game_ui()
+            self.refresh_player(index)
             messagebox.showinfo('Exact hero', 'This hero is already one of the five choices.')
             return
         if player['points'] < 140:
@@ -619,8 +620,7 @@ class OverwatchRandomizerApp:
         slot = player['heroes'].index(player['selected'])
         player['heroes'][slot] = hero
         player['selected'] = hero
-        player['choice'].set(hero)
-        self.refresh_game_ui()
+        self.refresh_player(index)
         self.game_status_var.set(f'{player["name"].get()}: exact hero -140')
 
     def buy_role_reroll(self, index):
@@ -640,7 +640,7 @@ class OverwatchRandomizerApp:
         for slot, hero in zip(slots, new, strict=True):
             player['heroes'][slot] = hero
         player['selected'] = new[0]
-        self.refresh_game_ui()
+        self.refresh_player(index)
         self.game_status_var.set(f'{player["name"].get()}: {role} random -85')
 
     def buy_full_reroll(self, index):
@@ -651,7 +651,7 @@ class OverwatchRandomizerApp:
         player['points'] -= 50
         player['heroes'] = random_game_roster(self.active_game_pool)
         player['selected'] = player['heroes'][0]
-        self.refresh_game_ui()
+        self.refresh_player(index)
         self.game_status_var.set(f'{player["name"].get()}: full random -50')
 
     def emergency_reroll(self):
@@ -683,7 +683,8 @@ class OverwatchRandomizerApp:
         received = transfer_received(amount)
         source['points'] -= amount
         self.game_players[target_index]['points'] += received
-        self.refresh_game_ui()
+        self.refresh_player(source_index)
+        self.refresh_player(target_index)
         self.game_status_var.set(f'Transferred {amount}; received {received}')
 
     def finish_round(self):

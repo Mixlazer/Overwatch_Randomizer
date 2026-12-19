@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Text;
 
@@ -9,7 +10,7 @@ public enum RandomizerMode { FiveVsFive, SixVsSix, Open, Stadium, Custom }
 
 public sealed record Hero(string Name, Role Role, bool Stadium)
 {
-    public string ImageName => $"hero_{Slug(Name)}.png";
+    public string ImageName { get; } = $"hero_{Slug(Name)}.png";
 
     private static string Slug(string value)
     {
@@ -63,9 +64,15 @@ public static class HeroCatalog
         new("Wuyang", Role.Support, true), new("Zenyatta", Role.Support, true),
     ];
 
-    public static IReadOnlyList<Hero> For(Role role, HeroPool pool) => All
-        .Where(hero => hero.Role == role && (pool == HeroPool.Standard || hero.Stadium))
-        .ToArray();
+    private static readonly Dictionary<Role, (ReadOnlyCollection<Hero> Standard, ReadOnlyCollection<Hero> Stadium)> ByRole =
+        All.GroupBy(hero => hero.Role).ToDictionary(group => group.Key, group =>
+            (group.ToList().AsReadOnly(), group.Where(hero => hero.Stadium).ToList().AsReadOnly()));
+
+    public static IReadOnlyList<Hero> For(Role role, HeroPool pool)
+    {
+        var choices = ByRole[role];
+        return pool == HeroPool.Stadium ? choices.Stadium : choices.Standard;
+    }
 }
 
 public static class GameRules
@@ -91,22 +98,27 @@ public static class GameRules
             _ => Enumerable.Range(0, count).Select(_ => (Role)random.Next(3)).ToList(),
         };
         Shuffle(roles, random);
-        return roles.Take(count).ToList();
+        if (roles.Count > count) roles.RemoveRange(count, roles.Count - count);
+        return roles;
     }
 
     public static List<Hero> HeroesFor(IReadOnlyList<Role> roles, HeroPool pool, Random random)
     {
         var selected = new List<Hero>(roles.Count);
-        foreach (var role in roles)
+        var remaining = new List<Hero>?[3];
+        for (var index = 0; index < roles.Count; index++)
         {
-            var available = HeroCatalog.For(role, pool).Where(hero => !selected.Contains(hero)).ToArray();
-            selected.Add(available[random.Next(available.Length)]);
+            var role = roles[index];
+            var available = remaining[(int)role] ??= HeroCatalog.For(role, pool).ToList();
+            var choice = random.Next(available.Count);
+            selected.Add(available[choice]);
+            available.RemoveAt(choice);
         }
         return selected;
     }
 
     public static List<Hero> GameRoster(HeroPool pool, Random random) =>
-        HeroesFor(ShuffleCopy(DefaultRoles, random), pool, random);
+        HeroesFor(RandomizerRoles(RandomizerMode.FiveVsFive, 5, random), pool, random);
 
     public static int RoundPoints(RoundStats stats) => checked((int)(
         55 + stats.Eliminations * 12L + stats.ObjectiveSeconds / 10 * 10 +
@@ -120,13 +132,6 @@ public static class GameRules
         Role.Damage => "Урон",
         _ => "Поддержка",
     };
-
-    private static List<T> ShuffleCopy<T>(IEnumerable<T> values, Random random)
-    {
-        var result = values.ToList();
-        Shuffle(result, random);
-        return result;
-    }
 
     private static void Shuffle<T>(IList<T> values, Random random)
     {
