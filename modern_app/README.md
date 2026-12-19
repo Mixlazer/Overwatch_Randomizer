@@ -11,13 +11,13 @@ The primary cross-platform edition built with .NET MAUI 10. The classic Python/T
 ### Features
 
 - shared C# application code for Windows x64 and Android ARM64;
-- randomizer modes for standard play, Stadium, Open Queue, and custom teams of 1–10;
+- Random teams for 5v5, 6v6 Role Queue (`2-2-2`), 6v6 Open Queue, Stadium and custom games of 1–10 players.
 - Game mode for 1–10 participants, each with a personal five-hero `1-2-2` pool;
 - active hero selection by portrait;
 - point purchases, rerolls, `2:1` transfers, round statistics, and screenshot import;
 - one personal free reroll per player each round;
 - local screenshot recognition through `llama.cpp` with JSON Schema structured output;
-- deterministic top-five counterpick teams without repeated heroes, using `data/counterpickgg` for 5v5, Open 6v6, and Stadium;
+- Five counterpick teams without repeated heroes for 5v5, 6v6 (`2-2-2`) and Stadium. The app flags enemies missing from `data/counterpickgg`.
 - Russian and English interfaces plus a dedicated local AI chat tab;
 - `Auto / GPU / CPU` acceleration: Windows uses Vulkan with automatic CPU fallback, while Android currently uses the CPU runtime.
 
@@ -74,13 +74,13 @@ Checks cover the `1-2-2` composition, hero uniqueness, Stadium pool, purchases, 
 ## Возможности
 
 - Windows x64 и Android ARM64 из общего C#-кода.
-- Рандомайзер для обычного режима, Stadium, Open и Custom 1-10.
+- Рандомайзер для 5v5, ролевой (`2-2-2`) и открытой очередей 6v6, «Стадиона» и своей игры на 1–10 участников.
 - Игра для 1-10 участников с личным набором из пяти героев `1-2-2`.
 - Выбор активного героя кликом по портрету.
 - Покупаемые рероллы, очки, переводы `2:1`, статистика и импорт скриншота.
 - Один личный реролл каждому игроку в каждом раунде.
 - Локальный VLM Qwen3.5 через `llama.cpp`: распознавание статистики и команды противника с JSON Schema.
-- Детерминированный топ-5 контрпиков без повторения героев между составами по данным `data/counterpickgg` для 5v5, Open 6v6 и Stadium.
+- Пять составов без повторения героев для 5v5, 6v6 (`2-2-2`) и «Стадиона». Приложение отмечает соперников, для которых пока нет данных в `data/counterpickgg`.
 - Переключатель RU/EN и отдельная вкладка локального ИИ-чата.
 - Переключатель ускорения `Авто / GPU / CPU`: Windows использует Vulkan с автоматическим откатом на CPU; Android использует CPU, пока для конкретного Adreno не добавлен совместимый OpenCL runtime.
 

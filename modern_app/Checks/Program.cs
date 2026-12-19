@@ -6,7 +6,7 @@ static void Check(bool condition, string message)
     if (!condition) throw new InvalidOperationException(message);
 }
 
-Check(HeroCatalog.All.Count == 54 && HeroCatalog.All.Select(hero => hero.Name).Distinct().Count() == 54, "hero count and uniqueness");
+Check(HeroCatalog.All.Count == 55 && HeroCatalog.All.Select(hero => hero.Name).Distinct().Count() == 55, "hero count and uniqueness");
 Check(HeroCatalog.All.Count(hero => hero.Stadium) == 33, "stadium count");
 var dmon = HeroCatalog.All.Single(hero => hero.Name == "D.Mon");
 Check(dmon.Role == Role.Tank && !dmon.Stadium && dmon.ImageName == "hero_dmon.png", "D.Mon role, pool and portrait");
@@ -14,15 +14,19 @@ var doctrine = HeroCatalog.All.Single(hero => hero.Name == "Doctrine");
 var sombra = HeroCatalog.All.Single(hero => hero.Name == "Sombra");
 Check(doctrine.Role == Role.Support && !doctrine.Stadium && doctrine.ImageName == "hero_doctrine.png", "Doctrine role, pool and portrait");
 Check(sombra.Role == Role.Support && !sombra.Stadium, "Sombra is a support in Season 5");
+var hudson = HeroCatalog.All.Single(hero => hero.Name == "Hudson");
+Check(hudson.Role == Role.Damage && !hudson.Stadium && hudson.ImageName == "hero_hudson.png", "Hudson role, pool and portrait");
 Check(HeroCatalog.All.All(hero => File.Exists(Path.Combine(AppContext.BaseDirectory, "portraits", hero.ImageName))), "all hero portraits are packaged");
+// CounterPickGG has not published Hudson ratings in the December 19 snapshot.
+var ratedHeroes = HeroCatalog.All.Except([hudson]).ToArray();
 foreach (var rank in new[] { "bronze", "silver", "gold", "platinum", "diamond", "master", "grandmaster" })
 {
     var json = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "counterpickgg", $"counterpicks_pc_competitive_{rank}.json"));
     using var snapshot = JsonDocument.Parse(json);
     var heroes = snapshot.RootElement.GetProperty("heroes");
     Check(snapshot.RootElement.GetProperty("rank").GetString() == rank &&
-          heroes.EnumerateObject().Select(hero => hero.Name).ToHashSet().SetEquals(HeroCatalog.All.Select(hero => hero.Name)), $"{rank}: complete roster");
-    foreach (var hero in HeroCatalog.All)
+          heroes.EnumerateObject().Select(hero => hero.Name).ToHashSet().SetEquals(ratedHeroes.Select(hero => hero.Name)), $"{rank}: rated roster");
+    foreach (var hero in ratedHeroes)
     {
         var data = heroes.GetProperty(hero.Name);
         Check(data.GetProperty("role").GetString() == hero.Role.ToString().ToLowerInvariant(), $"{rank}: {hero.Name} role");
@@ -32,12 +36,22 @@ foreach (var rank in new[] { "bronze", "silver", "gold", "platinum", "diamond", 
                 counter.GetProperty("strength").GetInt32() is >= 1 and <= 10), $"{rank}: {hero.Name} {key}");
     }
     var engine = new CounterpickEngine(json);
+    Check(!engine.HasData(hudson.Name) && engine.Calculate([hudson.Name], CounterpickMode.FiveVsFive).Count == 0,
+          $"{rank}: no recommendations without matchup data");
+    var mixed = engine.Calculate([hudson.Name, "Ana"], CounterpickMode.SixVsSix);
+    var known = engine.Calculate(["Ana"], CounterpickMode.SixVsSix);
+    Check(mixed.Count == 5 && mixed.SelectMany(team => team.Picks).SequenceEqual(known.SelectMany(team => team.Picks)) &&
+          mixed.SelectMany(team => team.Picks).All(pick => pick.Hero != hudson), $"{rank}: skip unrated enemies and picks");
     foreach (var enemy in new[] { dmon, doctrine, sombra })
     {
         var enemyTeams = engine.Calculate([enemy.Name], CounterpickMode.FiveVsFive);
         Check(enemyTeams.Count == 5 && enemyTeams[0].Score > 0, $"{rank}: {enemy.Name} has counterpick data");
     }
 }
+var sixRoles = GameRules.RandomizerRoles(RandomizerMode.SixVsSix, 1, new Random(7));
+Check(Enum.GetValues<Role>().All(role => sixRoles.Count(item => item == role) == 2), "6v6 role queue is 2-2-2");
+Check(GameRules.HeroesFor(sixRoles, HeroPool.Standard, new Random(7)).Distinct().Count() == 6, "six unique heroes");
+Check(GameRules.RandomizerRoles(RandomizerMode.Open, 1, new Random(7)).Count == 6, "open queue still available");
 var supports = GameRules.HeroesFor(Enumerable.Repeat(Role.Support, HeroCatalog.For(Role.Support, HeroPool.Standard).Count).ToArray(), HeroPool.Standard, new Random(7));
 Check(supports.Contains(doctrine) && supports.Contains(sombra) && supports.All(hero => hero.Role == Role.Support), "Doctrine and Sombra available in support randomization");
 var session = new GameSession(new Random(7));
@@ -73,8 +87,12 @@ var before = session.Players.Select(player => player.Points).ToArray();
 try { session.FinishRound(); throw new InvalidOperationException("Overflow accepted in round score"); }
 catch (OverflowException) { }
 Check(session.Players.Select(player => player.Points).SequenceEqual(before), "invalid round awards no points");
-const string counters = """{"heroes":{"Ana":{"countered_by":[{"hero":"Winston","strength":9},{"hero":"Tracer","strength":8},{"hero":"Kiriko","strength":7}]}}}""";
-var engineFixture = new CounterpickEngine(counters);
+static CounterpickEngine CounterFixture(params (string Hero, int Strength)[] ratings)
+{
+    var row = new { countered_by = ratings.Select(pick => new { hero = pick.Hero, strength = pick.Strength }).ToArray() };
+    return new CounterpickEngine(JsonSerializer.Serialize(new { heroes = HeroCatalog.All.ToDictionary(hero => hero.Name, _ => row) }));
+}
+var engineFixture = CounterFixture(("Winston", 9), ("Tracer", 8), ("Kiriko", 7));
 var teams = engineFixture.Calculate(["Ana", "ana!"], CounterpickMode.FiveVsFive);
 Check(teams.Count == 5 && teams[0].Picks.Count == 5 && teams[0].Score == 24, "counterpick top 5");
 Check(teams[0].Picks.Count(pick => pick.Hero.Role == Role.Tank) == 1 &&
@@ -82,10 +100,10 @@ Check(teams[0].Picks.Count(pick => pick.Hero.Role == Role.Tank) == 1 &&
       teams[0].Picks.Count(pick => pick.Hero.Role == Role.Support) == 2, "counterpick 1-2-2");
 Check(teams.SelectMany(team => team.Picks).Select(pick => pick.Hero.Name).Distinct().Count() ==
       teams.SelectMany(team => team.Picks).Count(), "top 5 heroes do not repeat");
-Check(engineFixture.Calculate(["Ana"], CounterpickMode.Open)[0].Picks.Count == 6, "counterpick open 6v6");
-const string supportCounters = """{"heroes":{"Ana":{"countered_by":[{"hero":"Sombra","strength":10},{"hero":"Doctrine","strength":9}]}}}""";
-var supportTeam = new CounterpickEngine(supportCounters).Calculate(["Ana"], CounterpickMode.FiveVsFive)[0];
+var sixTeam = engineFixture.Calculate(["Ana"], CounterpickMode.SixVsSix)[0];
+Check(Enum.GetValues<Role>().All(role => sixTeam.Picks.Count(pick => pick.Hero.Role == role) == 2), "counterpick 6v6 is 2-2-2");
+var supportTeam = CounterFixture(("Sombra", 10), ("Doctrine", 9)).Calculate(["Ana"], CounterpickMode.FiveVsFive)[0];
 Check(supportTeam.Picks.Where(pick => pick.Hero.Role == Role.Support).Select(pick => pick.Hero).ToHashSet().SetEquals([sombra, doctrine]) && supportTeam.Score == 19, "Sombra and Doctrine occupy support slots in counterpick teams");
-Check(CounterpickEngine.MatchHeroes("D.Va, D.Mon; dmon; doctrine; Sombra; Genji; unknown").SequenceEqual(["D.Va", "D.Mon", "Doctrine", "Sombra", "Genji"]), "manual enemy parsing");
+Check(CounterpickEngine.MatchHeroes("D.Va, D.Mon; dmon; doctrine; Sombra; Genji; hudson; unknown").SequenceEqual(["D.Va", "D.Mon", "Doctrine", "Sombra", "Genji", "Hudson"]), "manual enemy parsing");
 Check(CounterpickEngine.MatchHeroes("Lucio; Torbjorn").SequenceEqual(["Lúcio", "Torbjörn"]), "hero aliases without accents");
 Console.WriteLine("OK: heroes, game rules, scoring, transfer, VLM parser contract, deterministic counterpicks");

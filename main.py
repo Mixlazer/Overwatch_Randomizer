@@ -18,7 +18,7 @@ logger = logging.getLogger(__name__)
 # English roles
 roles = ['Tank', 'Damage', 'Support']
 
-# Live roster verified 2026-10-28: https://overwatch.blizzard.com/en-us/heroes/
+# Live roster verified 2026-12-19: https://overwatch.blizzard.com/en-us/heroes/
 characters_by_role_full = {
     'Tank': [
         'D.Mon', 'D.Va', 'Domina', 'Doomfist', 'Hazard', 'Junker Queen', 'Mauga', 'Orisa',
@@ -26,7 +26,7 @@ characters_by_role_full = {
     ],
     'Damage': [
         'Anran', 'Ashe', 'Bastion', 'Cassidy', 'Echo', 'Emre', 'Freja', 'Genji',
-        'Hanzo', 'Junkrat', 'Mei', 'Pharah', 'Reaper', 'Shion', 'Sierra',
+        'Hanzo', 'Hudson', 'Junkrat', 'Mei', 'Pharah', 'Reaper', 'Shion', 'Sierra',
         'Sojourn', 'Soldier: 76', 'Symmetra', 'Torbjörn', 'Tracer',
         'Vendetta', 'Venture', 'Widowmaker'
     ],
@@ -53,6 +53,7 @@ STAT_KEYS = ('elims', 'objective', 'damage', 'healing', 'deaths')
 # Modes to count mapping
 mode_to_count = {
     '5v5': 5,
+    '6v6 (2-2-2)': 6,
     'Open': 6,
     'Stadium': 5
 }
@@ -60,6 +61,7 @@ mode_to_count = {
 # Role limits per mode
 role_constraints = {
     '5v5': {'Tank': 1, 'Damage': 2, 'Support': 2},
+    '6v6 (2-2-2)': {'Tank': 2, 'Damage': 2, 'Support': 2},
     'Stadium': {'Tank': 1, 'Damage': 2, 'Support': 2},
     'Open': {'Tank': 2, 'Damage': 6, 'Support': 6}
 }
@@ -175,9 +177,11 @@ def parse_scoreboard_screenshot(path, player_names):
 
 def self_check():
     all_characters = {ch for roster in characters_by_role_full.values() for ch in roster}
-    assert len(all_characters) == sum(map(len, characters_by_role_full.values())) == 54
+    assert len(all_characters) == sum(map(len, characters_by_role_full.values())) == 55
     assert len(set(stadium_characters)) == len(stadium_characters) == 33
     assert hero_role('D.Mon') == 'Tank' and 'D.Mon' not in stadium_characters
+    assert hero_role('Hudson') == 'Damage' and 'Hudson' not in stadium_characters
+    assert mode_to_count['6v6 (2-2-2)'] == 6 and role_constraints['6v6 (2-2-2)'] == dict.fromkeys(roles, 2)
     assert hero_role('Doctrine') == hero_role('Sombra') == 'Support'
     assert not {'Doctrine', 'Sombra'} & set(stadium_characters)
     assert set(stadium_characters) <= all_characters

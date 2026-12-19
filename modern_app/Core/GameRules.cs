@@ -5,7 +5,7 @@ namespace OverwatchRandomizer.Modern.Core;
 
 public enum Role { Tank, Damage, Support }
 public enum HeroPool { Standard, Stadium }
-public enum RandomizerMode { FiveVsFive, Open, Stadium, Custom }
+public enum RandomizerMode { FiveVsFive, SixVsSix, Open, Stadium, Custom }
 
 public sealed record Hero(string Name, Role Role, bool Stadium)
 {
@@ -26,7 +26,7 @@ public sealed record Hero(string Name, Role Role, bool Stadium)
 
 public static class HeroCatalog
 {
-    // Live roster verified 2026-10-28: https://overwatch.blizzard.com/en-us/heroes/
+    // Live roster verified 2026-12-19: https://overwatch.blizzard.com/en-us/heroes/
     public static readonly IReadOnlyList<Hero> All =
     [
         new("D.Mon", Role.Tank, false),
@@ -42,7 +42,8 @@ public static class HeroCatalog
         new("Bastion", Role.Damage, false), new("Cassidy", Role.Damage, true),
         new("Echo", Role.Damage, false), new("Emre", Role.Damage, false),
         new("Freja", Role.Damage, true), new("Genji", Role.Damage, true),
-        new("Hanzo", Role.Damage, false), new("Junkrat", Role.Damage, true),
+        new("Hanzo", Role.Damage, false), new("Hudson", Role.Damage, false),
+        new("Junkrat", Role.Damage, true),
         new("Mei", Role.Damage, true), new("Pharah", Role.Damage, true),
         new("Reaper", Role.Damage, true), new("Shion", Role.Damage, false),
         new("Sierra", Role.Damage, false), new("Sojourn", Role.Damage, true),
@@ -76,12 +77,13 @@ public static class GameRules
         var count = mode switch
         {
             RandomizerMode.FiveVsFive or RandomizerMode.Stadium => 5,
-            RandomizerMode.Open => 6,
+            RandomizerMode.SixVsSix or RandomizerMode.Open => 6,
             _ => Math.Clamp(customCount, 1, 10),
         };
         var roles = mode switch
         {
             RandomizerMode.FiveVsFive or RandomizerMode.Stadium => DefaultRoles.ToList(),
+            RandomizerMode.SixVsSix => [Role.Tank, .. DefaultRoles],
             RandomizerMode.Open =>
             [Role.Tank, Role.Tank, Role.Damage, Role.Damage, Role.Damage, Role.Damage,
              Role.Damage, Role.Damage, Role.Support, Role.Support, Role.Support, Role.Support,

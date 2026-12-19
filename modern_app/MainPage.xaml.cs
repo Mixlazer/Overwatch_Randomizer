@@ -20,9 +20,11 @@ public partial class MainPage : ContentPage
     private bool english;
     private string counterRank = "gold";
     private CounterpickMode counterMode;
+    private int EnemyCount => counterMode == CounterpickMode.SixVsSix ? 6 : 5;
     private readonly string?[] counterEnemySelections = new string?[6];
     private readonly Dictionary<string, CounterpickEngine> counterData = [];
     private IReadOnlyList<CounterpickTeam> counterTeams = [];
+    private string[] unscoredEnemies = [];
     private VerticalStackLayout? counterResults;
     private Picker? accelerationPicker;
     private int counterRevision;
@@ -264,7 +266,7 @@ public partial class MainPage : ContentPage
         };
         var modePicker = new Picker
         {
-            ItemsSource = new[] { "5v5", Tr("Открытая", "Open"), Tr("Стадион", "Stadium"), Tr("Своя игра", "Custom") },
+            ItemsSource = new[] { "5v5", "6v6 (2-2-2)", Tr("Открытая 6v6", "Open 6v6"), Tr("Стадион", "Stadium"), Tr("Своя игра", "Custom") },
             SelectedIndex = (int)randomizerMode,
             HorizontalOptions = LayoutOptions.Fill,
             HeightRequest = 44,
@@ -359,7 +361,7 @@ public partial class MainPage : ContentPage
         };
         var mode = new Picker
         {
-            ItemsSource = new[] { "5v5", "Open 6v6", "Stadium" }, SelectedIndex = (int)counterMode,
+            ItemsSource = new[] { "5v5", "6v6 (2-2-2)", Tr("Стадион", "Stadium") }, SelectedIndex = (int)counterMode,
             BackgroundColor = Colors.Transparent,
         };
         SemanticProperties.SetDescription(rank, Tr("Ранг", "Rank"));
@@ -383,11 +385,10 @@ public partial class MainPage : ContentPage
         {
             ColumnDefinitions = { new(GridLength.Star), new(GridLength.Star) }, ColumnSpacing = 8, RowSpacing = 8,
         };
-        var enemyCount = counterMode == CounterpickMode.Open ? 6 : 5;
         var heroOptions = new[] { "—" }.Concat(HeroCatalog.All
             .Where(hero => counterMode != CounterpickMode.Stadium || hero.Stadium)
             .Select(hero => hero.Name).Order(StringComparer.OrdinalIgnoreCase)).ToArray();
-        for (var index = 0; index < enemyCount; index++)
+        for (var index = 0; index < EnemyCount; index++)
         {
             var enemyIndex = index;
             var picker = new Picker { ItemsSource = heroOptions, SelectedIndex = counterEnemySelections[index] is null ? 0 : Array.IndexOf(heroOptions, counterEnemySelections[index]) };
@@ -414,6 +415,7 @@ public partial class MainPage : ContentPage
     {
         counterRevision++;
         counterTeams = [];
+        unscoredEnemies = [];
         if (activeTab == AppTab.Counterpicks)
             SetStatus(Tr("Выберите героев и подберите составы.", "Choose enemies and find teams."));
         RenderCounterTeams();
@@ -423,6 +425,15 @@ public partial class MainPage : ContentPage
     {
         if (counterResults is null) return;
         counterResults.Clear();
+        if (unscoredEnemies.Length > 0)
+        {
+            var names = string.Join(", ", unscoredEnemies);
+            counterResults.Add(SmallLabel(counterTeams.Count == 0
+                ? Tr($"У CounterPickGG пока нет данных для {names}. Добавьте другого соперника.",
+                     $"CounterPickGG has no data for {names} yet. Add another enemy.")
+                : Tr($"Составы подобраны без учёта {names}. У CounterPickGG пока нет данных.",
+                     $"Teams exclude {names} from scoring because CounterPickGG has no data yet.")));
+        }
         if (counterTeams.Count > 0) counterResults.Add(new Label
         {
             Text = Tr("Топ-5 составов без повторения героев", "Top 5 teams without repeated heroes"),
@@ -470,7 +481,7 @@ public partial class MainPage : ContentPage
             var enemies = await LocalVlm.ReadEnemyTeamAsync(file);
             if (revision != counterRevision) return;
             var names = enemies.Where(name => counterMode != CounterpickMode.Stadium || HeroCatalog.All.Any(hero => hero.Stadium && hero.Name == name))
-                .Take(counterMode == CounterpickMode.Open ? 6 : 5).ToArray();
+                .Take(EnemyCount).ToArray();
             if (names.Length == 0)
             {
                 if (activeTab == AppTab.Counterpicks) SetStatus(Tr("Герои не распознаны", "No heroes recognized"), true);
@@ -495,7 +506,7 @@ public partial class MainPage : ContentPage
         var mode = counterMode;
         var rank = counterRank;
         var revision = counterRevision;
-        var enemies = counterEnemySelections.Take(mode == CounterpickMode.Open ? 6 : 5).OfType<string>().Distinct().ToArray();
+        var enemies = counterEnemySelections.Take(EnemyCount).OfType<string>().Distinct().ToArray();
         if (enemies.Length == 0)
         {
             SetStatus(Tr("Выберите хотя бы одного соперника", "Choose at least one enemy"), true);
@@ -516,6 +527,7 @@ public partial class MainPage : ContentPage
                 counterData[rank] = engine;
             }
             if (revision != counterRevision) return;
+            unscoredEnemies = enemies.Where(name => !engine.HasData(name)).ToArray();
             counterTeams = engine.Calculate(enemies, mode);
             RenderCounterTeams();
             if (activeTab == AppTab.Counterpicks) SetStatus(Tr($"Соперники: {string.Join(", ", enemies)}", $"Enemies: {string.Join(", ", enemies)}"));

@@ -3,14 +3,14 @@
   "platform": "pc",
   "gamemode": "competitive",
   "rank": "bronze",
-  "stats_last_updated": "2026-12-04T05:37:49.589+09:00",
-  "extracted_on": "2026-12-04",
+  "stats_last_updated": "2026-12-19T08:48:58.440+09:00",
+  "extracted_on": "2026-12-19",
   "heroes": {
     "Ana": {
       "best_maps": [
-        "Havana",
+        "Shambali Monastery",
         "Rialto",
-        "Junkertown"
+        "Circuit Royal"
       ],
       "countered_by": [
         {
@@ -86,15 +86,15 @@
           "strength_label": "2/10"
         }
       ],
-      "pick_rate_percent": 14,
+      "pick_rate_percent": 12,
       "role": "support",
-      "win_rate_percent": 48
+      "win_rate_percent": 47
     },
     "Anran": {
       "best_maps": [
-        "Colosseo",
-        "Runasapi",
-        "Esperança"
+        "Esperança",
+        "Samoa",
+        "New Junk City"
       ],
       "countered_by": [
         {
@@ -175,14 +175,14 @@
           "strength_label": "3/10"
         }
       ],
-      "pick_rate_percent": 11,
+      "pick_rate_percent": 10,
       "role": "damage",
-      "win_rate_percent": 51
+      "win_rate_percent": 52
     },
     "Ashe": {
       "best_maps": [
         "Circuit Royal",
-        "Junkertown",
+        "Rialto",
         "Havana"
       ],
       "countered_by": [
@@ -279,15 +279,15 @@
           "strength_label": "2/10"
         }
       ],
-      "pick_rate_percent": 8,
+      "pick_rate_percent": 9,
       "role": "damage",
-      "win_rate_percent": 49
+      "win_rate_percent": 48
     },
     "Baptiste": {
       "best_maps": [
-        "Antarctic Peninsula",
+        "Route 66",
         "Oasis",
-        "Samoa"
+        "Busan"
       ],
       "countered_by": [
         {
@@ -427,14 +427,14 @@
           "strength_label": "3/10"
         }
       ],
-      "pick_rate_percent": 13,
+      "pick_rate_percent": 12,
       "role": "damage",
-      "win_rate_percent": 45
+      "win_rate_percent": 46
     },
     "Brigitte": {
       "best_maps": [
         "Aatlis",
-        "New Junk City",
+        "Lijiang Tower",
         "Ilios"
       ],
       "countered_by": [
@@ -511,15 +511,15 @@
           "strength_label": "3/10"
         }
       ],
-      "pick_rate_percent": 5,
+      "pick_rate_percent": 4,
       "role": "support",
-      "win_rate_percent": 53
+      "win_rate_percent": 52
     },
     "Cassidy": {
       "best_maps": [
+        "Junkertown",
         "Antarctic Peninsula",
-        "Busan",
-        "Runasapi"
+        "Oasis"
       ],
       "countered_by": [
         {
@@ -605,15 +605,15 @@
           "strength_label": "3/10"
         }
       ],
-      "pick_rate_percent": 10,
+      "pick_rate_percent": 9,
       "role": "damage",
       "win_rate_percent": 49
     },
     "D.Mon": {
       "best_maps": [
-        "Aatlis",
         "New Junk City",
-        "Runasapi"
+        "Colosseo",
+        "Busan"
       ],
       "countered_by": [
         {
@@ -699,14 +699,14 @@
           "strength_label": "3/10"
         }
       ],
-      "pick_rate_percent": 4,
+      "pick_rate_percent": 3,
       "role": "tank",
-      "win_rate_percent": 49
+      "win_rate_percent": 51
     },
     "D.Va": {
       "best_maps": [
         "Watchpoint: Gibraltar",
-        "Dorado",
+        "Paraíso",
         "Route 66"
       ],
       "countered_by": [
@@ -784,9 +784,9 @@
     },
     "Doctrine": {
       "best_maps": [
-        "Watchpoint: Grímsvötn",
-        "Circuit Royal",
-        "Havana"
+        "Havana",
+        "Watchpoint: Gibraltar",
+        "Junkertown"
       ],
       "countered_by": [
         {
@@ -877,15 +877,15 @@
           "strength_label": "3/10"
         }
       ],
-      "pick_rate_percent": 11,
+      "pick_rate_percent": 9,
       "role": "support",
-      "win_rate_percent": 49
+      "win_rate_percent": 48
     },
     "Domina": {
       "best_maps": [
         "Circuit Royal",
-        "Havana",
-        "Watchpoint: Grímsvötn"
+        "Route 66",
+        "Havana"
       ],
       "countered_by": [
         {
@@ -951,15 +951,15 @@
           "strength_label": "3/10"
         }
       ],
-      "pick_rate_percent": 7,
+      "pick_rate_percent": 8,
       "role": "tank",
-      "win_rate_percent": 52
+      "win_rate_percent": 53
     },
     "Doomfist": {
       "best_maps": [
         "Colosseo",
-        "Dorado",
-        "Watchpoint: Grímsvötn"
+        "Suravasa",
+        "King's Row"
       ],
       "countered_by": [
         {
@@ -1030,15 +1030,15 @@
           "strength_label": "3/10"
         }
       ],
-      "pick_rate_percent": 4,
+      "pick_rate_percent": 3,
       "role": "tank",
-      "win_rate_percent": 55
+      "win_rate_percent": 52
     },
     "Echo": {
       "best_maps": [
-        "Colosseo",
-        "Ilios",
-        "Esperança"
+        "Watchpoint: Gibraltar",
+        "Circuit Royal",
+        "Ilios"
       ],
       "countered_by": [
         {
@@ -1131,13 +1131,13 @@
       ],
       "pick_rate_percent": 5,
       "role": "damage",
-      "win_rate_percent": 49
+      "win_rate_percent": 47
     },
     "Emre": {
       "best_maps": [
-        "Havana",
-        "Busan",
-        "Circuit Royal"
+        "Circuit Royal",
+        "New Queen Street",
+        "Rialto"
       ],
       "countered_by": [
         {
@@ -1194,9 +1194,9 @@
     },
     "Freja": {
       "best_maps": [
-        "Circuit Royal",
-        "Dorado",
-        "Junkertown"
+        "Route 66",
+        "Shambali Monastery",
+        "Dorado"
       ],
       "countered_by": [
         {
@@ -1268,9 +1268,9 @@
     },
     "Genji": {
       "best_maps": [
-        "Colosseo",
-        "Watchpoint: Gibraltar",
-        "Route 66"
+        "Shambali Monastery",
+        "Route 66",
+        "Colosseo"
       ],
       "countered_by": [
         {
@@ -1353,13 +1353,13 @@
       ],
       "pick_rate_percent": 8,
       "role": "damage",
-      "win_rate_percent": 54
+      "win_rate_percent": 53
     },
     "Hanzo": {
       "best_maps": [
         "Watchpoint: Grímsvötn",
-        "Havana",
-        "Rialto"
+        "Neon Junction",
+        "Havana"
       ],
       "countered_by": [
         {
@@ -1445,15 +1445,15 @@
           "strength_label": "3/10"
         }
       ],
-      "pick_rate_percent": 8,
+      "pick_rate_percent": 7,
       "role": "damage",
-      "win_rate_percent": 50
+      "win_rate_percent": 49
     },
     "Hazard": {
       "best_maps": [
+        "Dorado",
         "Aatlis",
-        "Ilios",
-        "New Junk City"
+        "Ilios"
       ],
       "countered_by": [
         {
@@ -1521,13 +1521,13 @@
       ],
       "pick_rate_percent": 2,
       "role": "tank",
-      "win_rate_percent": 52
+      "win_rate_percent": 47
     },
     "Illari": {
       "best_maps": [
         "Samoa",
-        "Colosseo",
-        "Antarctic Peninsula"
+        "Suravasa",
+        "Rialto"
       ],
       "countered_by": [
         {
@@ -1578,15 +1578,15 @@
           "strength_label": "3/10"
         }
       ],
-      "pick_rate_percent": 6,
+      "pick_rate_percent": 5,
       "role": "support",
       "win_rate_percent": 50
     },
     "Jetpack Cat": {
       "best_maps": [
+        "Lijiang Tower",
         "Ilios",
-        "Eichenwalde",
-        "Lijiang Tower"
+        "Dorado"
       ],
       "countered_by": [
         {
@@ -1677,7 +1677,7 @@
           "strength_label": "3/10"
         }
       ],
-      "pick_rate_percent": 4,
+      "pick_rate_percent": 5,
       "role": "support",
       "win_rate_percent": 47
     },
@@ -1685,7 +1685,7 @@
       "best_maps": [
         "New Junk City",
         "Aatlis",
-        "Runasapi"
+        "Samoa"
       ],
       "countered_by": [
         {
@@ -1748,13 +1748,13 @@
       ],
       "pick_rate_percent": 5,
       "role": "tank",
-      "win_rate_percent": 53
+      "win_rate_percent": 54
     },
     "Junkrat": {
       "best_maps": [
-        "Aatlis",
+        "Ilios",
         "Nepal",
-        "Ilios"
+        "Lijiang Tower"
       ],
       "countered_by": [
         {
@@ -1825,7 +1825,7 @@
           "strength_label": "3/10"
         }
       ],
-      "pick_rate_percent": 14,
+      "pick_rate_percent": 12,
       "role": "damage",
       "win_rate_percent": 51
     },
@@ -1833,7 +1833,7 @@
       "best_maps": [
         "Circuit Royal",
         "Runasapi",
-        "Esperança"
+        "New Queen Street"
       ],
       "countered_by": [
         {
@@ -1914,15 +1914,15 @@
           "strength_label": "3/10"
         }
       ],
-      "pick_rate_percent": 21,
+      "pick_rate_percent": 23,
       "role": "support",
       "win_rate_percent": 50
     },
     "Kiriko": {
       "best_maps": [
-        "Antarctic Peninsula",
-        "Watchpoint: Gibraltar",
-        "Esperança"
+        "Shambali Monastery",
+        "Rialto",
+        "Dorado"
       ],
       "countered_by": [
         {
@@ -1963,15 +1963,15 @@
           "strength_label": "3/10"
         }
       ],
-      "pick_rate_percent": 32,
+      "pick_rate_percent": 36,
       "role": "support",
-      "win_rate_percent": 48
+      "win_rate_percent": 49
     },
     "Lifeweaver": {
       "best_maps": [
-        "Dorado",
-        "Busan",
-        "Havana"
+        "Havana",
+        "Watchpoint: Gibraltar",
+        "Rialto"
       ],
       "countered_by": [
         {
@@ -2029,8 +2029,8 @@
     "Lúcio": {
       "best_maps": [
         "Ilios",
-        "Lijiang Tower",
-        "Colosseo"
+        "Suravasa",
+        "Nepal"
       ],
       "countered_by": [
         {
@@ -2096,15 +2096,15 @@
           "strength_label": "3/10"
         }
       ],
-      "pick_rate_percent": 6,
+      "pick_rate_percent": 5,
       "role": "support",
-      "win_rate_percent": 49
+      "win_rate_percent": 48
     },
     "Mauga": {
       "best_maps": [
-        "Aatlis",
-        "Antarctic Peninsula",
-        "Busan"
+        "Samoa",
+        "Busan",
+        "Aatlis"
       ],
       "countered_by": [
         {
@@ -2187,13 +2187,13 @@
       ],
       "pick_rate_percent": 5,
       "role": "tank",
-      "win_rate_percent": 46
+      "win_rate_percent": 43
     },
     "Mei": {
       "best_maps": [
-        "Shambali Monastery",
         "Nepal",
-        "Rialto"
+        "Antarctic Peninsula",
+        "Shambali Monastery"
       ],
       "countered_by": [
         {
@@ -2259,15 +2259,15 @@
           "strength_label": "3/10"
         }
       ],
-      "pick_rate_percent": 10,
+      "pick_rate_percent": 8,
       "role": "damage",
       "win_rate_percent": 53
     },
     "Mercy": {
       "best_maps": [
-        "Circuit Royal",
-        "Route 66",
-        "Dorado"
+        "Watchpoint: Grímsvötn",
+        "Havana",
+        "Paraíso"
       ],
       "countered_by": [
         {
@@ -2344,9 +2344,9 @@
     },
     "Mizuki": {
       "best_maps": [
-        "Antarctic Peninsula",
         "Watchpoint: Grímsvötn",
-        "Oasis"
+        "Lijiang Tower",
+        "Rialto"
       ],
       "countered_by": [
         {
@@ -2389,13 +2389,13 @@
       ],
       "pick_rate_percent": 13,
       "role": "support",
-      "win_rate_percent": 53
+      "win_rate_percent": 52
     },
     "Moira": {
       "best_maps": [
         "Lijiang Tower",
-        "Nepal",
-        "Oasis"
+        "Oasis",
+        "Samoa"
       ],
       "countered_by": [
         {
@@ -2461,15 +2461,15 @@
           "strength_label": "3/10"
         }
       ],
-      "pick_rate_percent": 36,
+      "pick_rate_percent": 34,
       "role": "support",
       "win_rate_percent": 52
     },
     "Orisa": {
       "best_maps": [
-        "Havana",
-        "Lijiang Tower",
-        "Busan"
+        "Nepal",
+        "Antarctic Peninsula",
+        "Havana"
       ],
       "countered_by": [
         {
@@ -2531,8 +2531,8 @@
     },
     "Pharah": {
       "best_maps": [
-        "Lijiang Tower",
         "Ilios",
+        "Lijiang Tower",
         "Oasis"
       ],
       "countered_by": [
@@ -2631,13 +2631,13 @@
       ],
       "pick_rate_percent": 5,
       "role": "damage",
-      "win_rate_percent": 52
+      "win_rate_percent": 51
     },
     "Ramattra": {
       "best_maps": [
-        "Busan",
-        "Antarctic Peninsula",
-        "Shambali Monastery"
+        "Shambali Monastery",
+        "New Junk City",
+        "Oasis"
       ],
       "countered_by": [
         {
@@ -2694,9 +2694,9 @@
     },
     "Reaper": {
       "best_maps": [
-        "Samoa",
         "Ilios",
-        "Nepal"
+        "New Queen Street",
+        "Antarctic Peninsula"
       ],
       "countered_by": [
         {
@@ -2772,15 +2772,15 @@
           "strength_label": "3/10"
         }
       ],
-      "pick_rate_percent": 9,
+      "pick_rate_percent": 8,
       "role": "damage",
-      "win_rate_percent": 53
+      "win_rate_percent": 50
     },
     "Reinhardt": {
       "best_maps": [
         "Shambali Monastery",
-        "Lijiang Tower",
-        "Watchpoint: Grímsvötn"
+        "Runasapi",
+        "Colosseo"
       ],
       "countered_by": [
         {
@@ -2851,15 +2851,15 @@
           "strength_label": "2/10"
         }
       ],
-      "pick_rate_percent": 11,
+      "pick_rate_percent": 12,
       "role": "tank",
-      "win_rate_percent": 54
+      "win_rate_percent": 55
     },
     "Roadhog": {
       "best_maps": [
         "Ilios",
         "Rialto",
-        "Nepal"
+        "Busan"
       ],
       "countered_by": [
         {
@@ -2945,14 +2945,14 @@
           "strength_label": "3/10"
         }
       ],
-      "pick_rate_percent": 7,
+      "pick_rate_percent": 6,
       "role": "tank",
-      "win_rate_percent": 48
+      "win_rate_percent": 47
     },
     "Shion": {
       "best_maps": [
         "Aatlis",
-        "Runasapi",
+        "New Queen Street",
         "New Junk City"
       ],
       "countered_by": [
@@ -3029,15 +3029,15 @@
           "strength_label": "3/10"
         }
       ],
-      "pick_rate_percent": 10,
+      "pick_rate_percent": 13,
       "role": "damage",
-      "win_rate_percent": 48
+      "win_rate_percent": 51
     },
     "Sierra": {
       "best_maps": [
-        "Watchpoint: Gibraltar",
-        "Circuit Royal",
-        "Shambali Monastery"
+        "Junkertown",
+        "Route 66",
+        "Circuit Royal"
       ],
       "countered_by": [
         {
@@ -3088,7 +3088,7 @@
           "strength_label": "3/10"
         }
       ],
-      "pick_rate_percent": 24,
+      "pick_rate_percent": 21,
       "role": "damage",
       "win_rate_percent": 51
     },
@@ -3198,9 +3198,9 @@
     },
     "Sojourn": {
       "best_maps": [
-        "Busan",
-        "New Junk City",
-        "Circuit Royal"
+        "Runasapi",
+        "Lijiang Tower",
+        "New Junk City"
       ],
       "countered_by": [
         {
@@ -3256,15 +3256,15 @@
           "strength_label": "3/10"
         }
       ],
-      "pick_rate_percent": 13,
+      "pick_rate_percent": 12,
       "role": "damage",
       "win_rate_percent": 44
     },
     "Soldier: 76": {
       "best_maps": [
         "New Queen Street",
-        "Runasapi",
-        "Esperança"
+        "Busan",
+        "Runasapi"
       ],
       "countered_by": [
         {
@@ -3330,15 +3330,15 @@
           "strength_label": "3/10"
         }
       ],
-      "pick_rate_percent": 13,
+      "pick_rate_percent": 12,
       "role": "damage",
       "win_rate_percent": 47
     },
     "Sombra": {
       "best_maps": [
-        "Colosseo",
-        "Esperança",
-        "Aatlis"
+        "New Junk City",
+        "Watchpoint: Gibraltar",
+        "Runasapi"
       ],
       "countered_by": [
         {
@@ -3416,13 +3416,13 @@
       ],
       "pick_rate_percent": 7,
       "role": "support",
-      "win_rate_percent": 48
+      "win_rate_percent": 49
     },
     "Symmetra": {
       "best_maps": [
-        "Lijiang Tower",
         "Nepal",
-        "Antarctic Peninsula"
+        "Lijiang Tower",
+        "Samoa"
       ],
       "countered_by": [
         {
@@ -3508,15 +3508,15 @@
           "strength_label": "2/10"
         }
       ],
-      "pick_rate_percent": 4,
+      "pick_rate_percent": 3,
       "role": "damage",
-      "win_rate_percent": 52
+      "win_rate_percent": 51
     },
     "Torbjörn": {
       "best_maps": [
-        "Busan",
-        "Lijiang Tower",
-        "Nepal"
+        "Suravasa",
+        "Samoa",
+        "Busan"
       ],
       "countered_by": [
         {
@@ -3602,15 +3602,15 @@
           "strength_label": "3/10"
         }
       ],
-      "pick_rate_percent": 8,
+      "pick_rate_percent": 7,
       "role": "damage",
-      "win_rate_percent": 53
+      "win_rate_percent": 52
     },
     "Tracer": {
       "best_maps": [
         "Colosseo",
-        "Runasapi",
-        "New Junk City"
+        "Aatlis",
+        "Runasapi"
       ],
       "countered_by": [
         {
@@ -3688,13 +3688,13 @@
       ],
       "pick_rate_percent": 5,
       "role": "damage",
-      "win_rate_percent": 50
+      "win_rate_percent": 52
     },
     "Vendetta": {
       "best_maps": [
-        "Aatlis",
         "Colosseo",
-        "Dorado"
+        "Aatlis",
+        "Ilios"
       ],
       "countered_by": [
         {
@@ -3775,15 +3775,15 @@
           "strength_label": "3/10"
         }
       ],
-      "pick_rate_percent": 5,
+      "pick_rate_percent": 4,
       "role": "damage",
-      "win_rate_percent": 55
+      "win_rate_percent": 54
     },
     "Venture": {
       "best_maps": [
-        "Neon Junction",
-        "Route 66",
-        "Watchpoint: Grímsvötn"
+        "Dorado",
+        "Colosseo",
+        "New Junk City"
       ],
       "countered_by": [
         {
@@ -3846,13 +3846,13 @@
       ],
       "pick_rate_percent": 2,
       "role": "damage",
-      "win_rate_percent": 54
+      "win_rate_percent": 55
     },
     "Widowmaker": {
       "best_maps": [
-        "Havana",
         "Circuit Royal",
-        "King's Row"
+        "King's Row",
+        "Watchpoint: Gibraltar"
       ],
       "countered_by": [
         {
@@ -3943,15 +3943,15 @@
           "strength_label": "3/10"
         }
       ],
-      "pick_rate_percent": 6,
+      "pick_rate_percent": 5,
       "role": "damage",
-      "win_rate_percent": 48
+      "win_rate_percent": 47
     },
     "Winston": {
       "best_maps": [
         "Watchpoint: Gibraltar",
-        "Esperança",
-        "Dorado"
+        "Dorado",
+        "Runasapi"
       ],
       "countered_by": [
         {
@@ -4039,13 +4039,13 @@
       ],
       "pick_rate_percent": 5,
       "role": "tank",
-      "win_rate_percent": 52
+      "win_rate_percent": 51
     },
     "Wrecking Ball": {
       "best_maps": [
         "Dorado",
-        "Junkertown",
-        "Colosseo"
+        "Route 66",
+        "Junkertown"
       ],
       "countered_by": [
         {
@@ -4118,13 +4118,13 @@
       ],
       "pick_rate_percent": 2,
       "role": "tank",
-      "win_rate_percent": 47
+      "win_rate_percent": 49
     },
     "Wuyang": {
       "best_maps": [
-        "Watchpoint: Gibraltar",
-        "Esperança",
-        "New Queen Street"
+        "Runasapi",
+        "Route 66",
+        "Antarctic Peninsula"
       ],
       "countered_by": [
         {
@@ -4187,13 +4187,13 @@
       ],
       "pick_rate_percent": 6,
       "role": "support",
-      "win_rate_percent": 50
+      "win_rate_percent": 49
     },
     "Zarya": {
       "best_maps": [
-        "Antarctic Peninsula",
-        "Busan",
-        "Samoa"
+        "Junkertown",
+        "King's Row",
+        "Midtown"
       ],
       "countered_by": [
         {
@@ -4286,13 +4286,13 @@
       ],
       "pick_rate_percent": 3,
       "role": "tank",
-      "win_rate_percent": 49
+      "win_rate_percent": 51
     },
     "Zenyatta": {
       "best_maps": [
         "Havana",
-        "Rialto",
-        "New Queen Street"
+        "Watchpoint: Grímsvötn",
+        "Circuit Royal"
       ],
       "countered_by": [
         {

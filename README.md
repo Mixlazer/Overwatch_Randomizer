@@ -39,10 +39,10 @@ Navigation is divided into four focused tabs: **Random**, **Game**, **Counters**
 
 #### Random
 
-- 54 heroes, including Doctrine, verified against Blizzard's [live roster](https://overwatch.blizzard.com/en-us/heroes/) on October 28, 2026; Sombra is now a Support, and 33 heroes are available in Stadium;
-- `5v5`, Open Queue `6v6`, Stadium, and custom modes for 1–10 participants;
-- a dedicated Stadium hero pool;
-- the correct `1 Tank / 2 Damage / 2 Support` role composition in 5v5;
+- 55 heroes including [Hudson](https://overwatch.blizzard.com/en-us/heroes/hudson/) (Damage), verified against [Blizzard's roster](https://overwatch.blizzard.com/en-us/heroes/) on December 19, 2026.
+- Role Queue with `1-2-2` in 5v5 and `2-2-2` in [Season 6's 6v6 format](https://overwatch.blizzard.com/en-us/news/24316571/crack-the-case-in-overwatch-season-6-chasing-shadows/).
+- Open Queue 6v6 and custom games for 1–10 participants.
+- A separate [Stadium](https://overwatch.blizzard.com/en-us/stadium/) pool of 33 heroes.
 - separate role and hero generation;
 - unique heroes within each generated team;
 - portrait, name, and role color for every result.
@@ -81,10 +81,10 @@ Round score formula:
 
 - manual enemy selection through individual dropdowns;
 - automatic enemy-team recognition from a screenshot;
-- `5v5`, `Open 6v6`, and `Stadium` modes;
+- `5v5`, `6v6 (2-2-2)` and `Stadium`. Both 6v6 queues use the same balanced team recommendations.
 - Bronze, Silver, Gold, Platinum, Diamond, Master, and Grandmaster datasets;
 - deterministic scoring based on `data/counterpickgg`;
-- all seven rank datasets refreshed from [CounterPickGG](https://counterpickgg.com/?platform=pc&gamemode=competitive&rank=gold) on December 4, 2026;
+- The December 19, 2026 [CounterPickGG](https://counterpickgg.com/?platform=pc&gamemode=competitive&rank=gold) data covers 54 heroes across all seven ranks. Hudson has no ratings yet. The app flags him and scores the remaining enemies.
 - role counts appropriate to the selected mode;
 - five strongest recommended teams;
 - no hero is repeated across the five displayed teams.
@@ -241,10 +241,10 @@ Overwatch and related names are trademarks of Blizzard Entertainment.
 
 ### Рандом
 
-- 54 героя, включая Doctrine: список сверен с [каталогом Blizzard](https://overwatch.blizzard.com/en-us/heroes/) на 28 октября 2026 года; Sombra теперь относится к поддержке, в Stadium доступны 33 героя;
-- режимы `5v5`, открытая очередь `6v6`, Stadium и своя игра на 1–10 участников;
-- отдельный пул героев Stadium;
-- корректный состав ролей `1 танк / 2 урона / 2 поддержки` для 5v5;
+- 55 героев, включая [Хадсона](https://overwatch.blizzard.com/ru-ru/heroes/hudson/) (урон). Список сверен с [каталогом Blizzard](https://overwatch.blizzard.com/ru-ru/heroes/) 19 декабря 2026 года.
+- Игра по ролям с составом `1-2-2` в 5v5 и `2-2-2` в [формате 6v6 шестого сезона](https://overwatch.blizzard.com/ru-ru/news/patch-notes/live/2026/12/).
+- Открытая очередь 6v6 и своя игра на 1–10 участников.
+- Отдельный список из 33 героев [«Стадиона»](https://overwatch.blizzard.com/ru-ru/stadium/).
 - раздельная генерация ролей и персонажей;
 - уникальные герои внутри сгенерированной команды;
 - портрет, имя и цвет роли для каждого результата.
@@ -283,10 +283,10 @@ Overwatch and related names are trademarks of Blizzard Entertainment.
 
 - ручной выбор противников через отдельные выпадающие списки;
 - автоматическое распознавание состава противника со скриншота;
-- режимы `5v5`, `Open 6v6` и `Stadium`;
+- Режимы `5v5`, `6v6 (2-2-2)` и `Стадион`. Для обеих очередей 6v6 приложение предлагает составы с двумя героями каждой роли.
 - данные для рангов Bronze, Silver, Gold, Platinum, Diamond, Master и Grandmaster;
 - очки контрпиков рассчитываются детерминированно по данным `data/counterpickgg`;
-- данные всех семи рангов обновлены из [CounterPickGG](https://counterpickgg.com/?platform=pc&gamemode=competitive&rank=gold) 4 декабря 2026 года;
+- Данные [CounterPickGG](https://counterpickgg.com/?platform=pc&gamemode=competitive&rank=gold) за 19 декабря 2026 года охватывают 54 героя во всех семи рангах. Для Хадсона оценок пока нет. Приложение предупреждает об этом и учитывает остальных соперников.
 - соблюдается требуемое количество героев каждой роли;
 - показываются пять сильнейших составов;
 - один герой не повторяется между предложенными составами топ-5.

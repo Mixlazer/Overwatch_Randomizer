@@ -3,7 +3,7 @@ using System.Text.Json;
 
 namespace OverwatchRandomizer.Modern.Core;
 
-public enum CounterpickMode { FiveVsFive, Open, Stadium }
+public enum CounterpickMode { FiveVsFive, SixVsSix, Stadium }
 
 public sealed record CounterpickPick(Hero Hero, int Score);
 public sealed record CounterpickTeam(IReadOnlyList<CounterpickPick> Picks, int Score);
@@ -13,6 +13,7 @@ public sealed class CounterpickEngine
     private static readonly Dictionary<string, Hero> HeroesByName = HeroCatalog.All
         .ToDictionary(hero => Normalize(hero.Name));
     private readonly Dictionary<string, CounterpickPick[]> counters;
+    private readonly HashSet<Hero> ratedHeroes;
 
     public CounterpickEngine(string json)
     {
@@ -24,7 +25,10 @@ public sealed class CounterpickEngine
                 .Where(item => item.Hero is not null)
                 .Select(item => new CounterpickPick(item.Hero!,
                     item.Counter.GetProperty("strength").GetInt32())).ToArray());
+        ratedHeroes = HeroCatalog.All.Where(hero => HasData(hero.Name)).ToHashSet();
     }
+
+    public bool HasData(string name) => counters.TryGetValue(Normalize(name), out var picks) && picks.Length > 0;
 
     public static IReadOnlyList<string> MatchHeroes(string input) => input
         .Split([',', ';', '\n', '\r'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
@@ -39,11 +43,13 @@ public sealed class CounterpickEngine
             if (!counters.TryGetValue(enemy, out var picks)) continue;
             foreach (var pick in picks) scores[pick.Hero] = scores.GetValueOrDefault(pick.Hero) + pick.Score;
         }
+        if (scores.Count == 0) return [];
 
         var pool = mode == CounterpickMode.Stadium ? HeroPool.Stadium : HeroPool.Standard;
         var ranked = Enum.GetValues<Role>().Select(role => (
-            Slots: role == Role.Tank && mode != CounterpickMode.Open ? 1 : 2,
-            Picks: HeroCatalog.For(role, pool).Select(hero => new CounterpickPick(hero, scores.GetValueOrDefault(hero)))
+            Slots: role == Role.Tank && mode != CounterpickMode.SixVsSix ? 1 : 2,
+            Picks: HeroCatalog.For(role, pool).Where(ratedHeroes.Contains)
+                .Select(hero => new CounterpickPick(hero, scores.GetValueOrDefault(hero)))
                 .OrderByDescending(pick => pick.Score).ThenBy(pick => pick.Hero.Name, StringComparer.Ordinal).ToArray())).ToArray();
         var teamCount = Math.Min(count, ranked.Min(group => group.Picks.Length / group.Slots));
         var result = new List<CounterpickTeam>();
