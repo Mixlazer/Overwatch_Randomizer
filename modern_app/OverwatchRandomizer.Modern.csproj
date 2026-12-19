@@ -9,8 +9,8 @@
     <Nullable>enable</Nullable>
     <ApplicationTitle>Overwatch Randomizer</ApplicationTitle>
     <ApplicationId>com.mixli.overwatchrandomizer</ApplicationId>
-    <ApplicationDisplayVersion>2.7</ApplicationDisplayVersion>
-    <ApplicationVersion>27</ApplicationVersion>
+    <ApplicationDisplayVersion>2.8</ApplicationDisplayVersion>
+    <ApplicationVersion>28</ApplicationVersion>
     <WindowsPackageType>None</WindowsPackageType>
     <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">23.0</SupportedOSPlatformVersion>
     <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">10.0.17763.0</SupportedOSPlatformVersion>

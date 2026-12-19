@@ -1,6 +1,6 @@
 [Setup]
 AppName=Overwatch Randomizer Portable
-AppVersion=2.7
+AppVersion=2.8
 CreateAppDir=no
 Uninstallable=no
 PrivilegesRequired=lowest

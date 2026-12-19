@@ -1,7 +1,7 @@
-; --- installer.iss ---
+﻿; --- installer.iss ---
 [Setup]
 AppName=Overwatch Randomizer
-AppVersion=2.7
+AppVersion=2.8
 DefaultDirName={autopf}\Overwatch Randomizer
 DefaultGroupName=Overwatch Randomizer
 PrivilegesRequired=lowest

@@ -16,11 +16,11 @@ A cross-platform companion for Overwatch custom games featuring role and hero ra
 - [Windows x64 portable EXE](https://github.com/Mixlazer/Overwatch_Randomizer/releases/latest/download/OverwatchRandomizer-Portable-x64.exe)
 - [Android ARM64 APK](https://github.com/Mixlazer/Overwatch_Randomizer/releases/latest/download/OverwatchRandomizer-arm64-v8a.apk)
 
-The current version is **2.7**. Installers, portable packages, checksums, and release notes are available in [GitHub Releases](https://github.com/Mixlazer/Overwatch_Randomizer/releases).
+The current version is **2.8**. Downloads, checksums and release notes are available in [GitHub Releases](https://github.com/Mixlazer/Overwatch_Randomizer/releases/tag/v2.8.0).
 
 ### Redesigned interface
 
-Version 2.7 moves the application to .NET MAUI and provides one responsive interface for Windows and Android. The restrained dark palette uses orange only for active controls and primary actions, while player and counterpick cards remain readable on narrow screens.
+The .NET MAUI interface adapts to Windows and Android. Version 2.8 updates only the affected cards when you reroll heroes or change a player's selection.
 
 Navigation is divided into four focused tabs: **Random**, **Game**, **Counters**, and **AI Chat**. On phones, the title is shortened to `OW Randomizer`, controls reflow to match the available width, and player management cards can be collapsed.
 
@@ -218,11 +218,11 @@ Overwatch and related names are trademarks of Blizzard Entertainment.
 - [Windows x64 — portable EXE](https://github.com/Mixlazer/Overwatch_Randomizer/releases/latest/download/OverwatchRandomizer-Portable-x64.exe)
 - [Android ARM64 APK](https://github.com/Mixlazer/Overwatch_Randomizer/releases/latest/download/OverwatchRandomizer-arm64-v8a.apk)
 
-Актуальная версия — **2.7**. Готовые файлы и список изменений находятся в [GitHub Releases](https://github.com/Mixlazer/Overwatch_Randomizer/releases).
+Актуальная версия — **2.8**. Готовые файлы, контрольные суммы и список изменений находятся в [GitHub Releases](https://github.com/Mixlazer/Overwatch_Randomizer/releases/tag/v2.8.0).
 
 ## Новый интерфейс
 
-Версия 2.7 полностью переносит приложение на .NET MAUI и использует единый адаптивный интерфейс на Windows и Android. Тёмная палитра стала спокойнее, оранжевый цвет используется только для активных элементов и основных действий, а карточки игроков и контрпиков сохраняют читаемость на узком экране.
+Интерфейс на .NET MAUI адаптируется к размерам экрана Windows и Android. В версии 2.8 при повторной генерации героев или смене выбора игрока обновляются только затронутые карточки.
 
 Основная навигация разделена на четыре вкладки: **Рандом**, **Игра**, **Контры** и **ИИ-чат**. На телефоне длинное название сокращается до `OW Randomizer`, элементы управления перестраиваются под ширину экрана, а карточки игроков можно сворачивать.
 
